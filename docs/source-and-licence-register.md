@@ -8,6 +8,8 @@ Checked 25 December 2026. "Open" means nobody has confirmed it yet, so the app m
 |---|---|---|---|
 | OpenStreetMap | Roads, `maxspeed`, base map | [ODbL](https://www.openstreetmap.org/copyright): visible credit, share-alike on derived databases | Usable. See the mixing rule below |
 | Protomaps daily build (20261225) | Base map tiles, cut from OSM | OSM terms above. Fair-use terms for repeated downloads: open | Development only |
+| Thika Road shape, `app/src/main/assets/sim/` | Path of the simulated drive only | OSM terms above | Usable. All speeds, limits and cameras on it are invented |
+| Barlow typeface | Interface text | SIL OFL 1.1, text in `core/designsystem/src/main/assets/licences/` | Usable |
 | Noto Sans glyphs | Map labels | SIL OFL 1.1, text in `app/src/main/assets/map/fonts/OFL.txt` | Usable |
 | Traffic Act, Cap. 403 | Legal default limits | Reuse terms open | **Open, see below** |
 | Traffic (Speed Limits) Rules | Limits per vehicle class | Full text not obtained | **Open** |
@@ -35,7 +37,9 @@ about schools. The official site did not serve the text to an automated download
 | Library | Licence |
 |---|---|
 | MapLibre Native Android | BSD 2-Clause |
-| AndroidX, Hilt, Kotlin, coroutines | Apache 2.0 |
+| AndroidX, Hilt, Kotlin, coroutines, Material icons | Apache 2.0 |
+| Roborazzi (tests only) | Apache 2.0 |
+| Robolectric (tests only) | MIT |
 
 ## OpenStreetMap coverage in Kenya
 

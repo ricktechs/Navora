@@ -159,7 +159,14 @@ private fun DashboardTall(
             LimitAndStatus(state, signSize = 88.dp)
         }
         // On a short screen the gauge needs the room more than the map does.
-        if (showMap) map(Modifier.fillMaxWidth().weight(0.28f))
+        if (showMap) {
+            map(
+                Modifier
+                    .fillMaxWidth()
+                    .weight(0.28f)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
+            )
+        }
     }
 }
 

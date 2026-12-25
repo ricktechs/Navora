@@ -1,5 +1,6 @@
 package com.navora.app
 
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -9,7 +10,6 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import android.graphics.Color
 import com.navora.app.drive.DriveRoute
 import com.navora.app.drive.DriveViewModel
 import dagger.hilt.android.AndroidEntryPoint
