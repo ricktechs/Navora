@@ -24,4 +24,9 @@ dependencyResolutionManagement {
 
 rootProject.name = "Navora"
 include(":app")
- 
+include(":core:data")
+include(":core:designsystem")
+include(":core:domain")
+include(":core:platform")
+include(":tools:datapack")
+include(":vehicle-api")

@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">Navora</string>
+    <string name="map_not_installed">No offline map installed</string>
+    <string name="osm_attribution">© OpenStreetMap contributors</string>
 </resources>
