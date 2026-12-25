@@ -10,6 +10,11 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.navora.core.data.DataPack
+import com.navora.core.data.PackFile
+import com.navora.core.data.PackManifest
+import com.navora.core.data.PackProblem
+import com.navora.core.data.PackWork
 import com.navora.core.designsystem.LocalNavoraColors
 import com.navora.core.designsystem.NavoraTheme
 import com.navora.core.domain.DriveSnapshot
@@ -44,6 +49,31 @@ class StartScreenshotTest {
 
     @Test
     fun blockedDay() = capture("start_blocked_day", night = false) { StartScreen(LocationAccess.BLOCKED, {}, {}) }
+
+    @Test
+    fun packNone() = capture("pack_none") { Start(null, PackWork.Idle) }
+
+    @Test
+    fun packOffer() = capture("pack_offer") { Start(null, PackWork.Offer(manifest)) }
+
+    @Test
+    fun packDownloading() = capture("pack_downloading_day", night = false) { Start(null, PackWork.Downloading(61_000_000, 176_000_000)) }
+
+    @Test
+    fun packFailed() = capture("pack_failed") { Start(installed, PackWork.Failed(PackProblem.NO_CONNECTION)) }
+
+    @Test
+    fun packInstalled() = capture("pack_installed") { Start(installed, PackWork.UpToDate) }
+
+    private val installed = DataPack("kenya", "2026-12-24.1", 1_798_147_274_000, 0, isMock = false)
+    private val manifest = PackManifest(
+        "kenya", "2026-12-24.1", 1_798_147_274_000, false,
+        PackFile("roads.db.gz", 60_000_000, 112_000_000, ""), PackFile("map.pmtiles", 116_000_000, 116_000_000, ""),
+    )
+
+    @Composable
+    private fun Start(pack: DataPack?, work: PackWork) =
+        StartScreen(LocationAccess.GRANTED, {}, {}) { PackCard(pack, work, canDownload = true, {}, {}, {}) }
 
     @Test
     fun live() = capture("live_good") { Live(DriveSnapshot(63, null, GpsQuality.GOOD, null, null, GeoPosition(-1.27, 36.8, 0.0))) }

@@ -1,0 +1,155 @@
+package com.navora.core.data
+
+import androidx.room.Dao
+import androidx.room.Database
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.PrimaryKey
+import androidx.room.Query
+import androidx.room.RoomDatabase
+import com.navora.core.domain.LimitRecord
+import com.navora.core.domain.RoadGrid
+import com.navora.core.domain.TravelDirection
+import com.navora.core.domain.VehicleType
+import com.navora.core.domain.VerificationStatus
+
+// Built on a computer by :tools:datapack from this schema's exported JSON, and only read here.
+
+/** Where records came from. */
+@Entity(tableName = "source")
+data class SourceEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val licence: String,
+    val url: String,
+    /** When the source's data was copied. */
+    val snapshotMillis: Long,
+)
+
+/** A named stretch of road as its source describes it. It is cut into segments at junctions. */
+@Entity(tableName = "road")
+data class RoadEntity(
+    @PrimaryKey val id: Long,
+    val sourceId: String,
+    /** The source's own identifier, such as `way/123`. */
+    val sourceRef: String,
+    val name: String?,
+    val ref: String?,
+    /** OpenStreetMap's `highway` value. */
+    val roadClass: String,
+    /** The only direction traffic may go, or BOTH. */
+    val traffic: TravelDirection,
+    /** Height order where roads cross, 0 on the ground. */
+    val layer: Int,
+)
+
+/** The road between two junctions. Segments that share a junction number are connected. */
+@Entity(tableName = "road_segment")
+class RoadSegmentEntity(
+    @PrimaryKey val id: Long,
+    val roadId: Long,
+    val startJunction: Long,
+    val endJunction: Long,
+    val lengthMetres: Int,
+    /** See [com.navora.core.domain.RoadShape]. */
+    val shape: ByteArray,
+)
+
+/** See [RoadGrid]. */
+@Entity(tableName = "road_cell")
+data class RoadCellEntity(@PrimaryKey val key: Long)
+
+@Entity(tableName = "limit_record", indices = [Index("segmentId")])
+data class LimitRecordEntity(
+    @PrimaryKey val id: Long,
+    val segmentId: Long,
+    val direction: TravelDirection,
+    val vehicle: VehicleType,
+    val kmh: Int?,
+    /** Exactly what the source says. */
+    val rawValue: String,
+    val sourceId: String,
+    val sourceRef: String,
+    /** When the source last changed this item, which is not proof that the sign was checked then. */
+    val sourceUpdatedMillis: Long?,
+    val verification: VerificationStatus,
+) {
+    fun toDomain() = LimitRecord(sourceId, direction, vehicle, kmh, verification)
+}
+
+@Entity(tableName = "camera")
+data class CameraEntity(
+    @PrimaryKey val id: Long,
+    val latitude: Double,
+    val longitude: Double,
+    /** Compass direction the source gives, which may be the camera's or the traffic's. */
+    val directionDegrees: Int?,
+    val limitKmh: Int?,
+    val sourceId: String,
+    val sourceRef: String,
+    val sourceUpdatedMillis: Long?,
+    val verification: VerificationStatus,
+)
+
+enum class ZoneKind {
+    /** School grounds. This is not evidence of a signed or legal school speed zone. */
+    SCHOOL_GROUNDS,
+}
+
+@Entity(tableName = "zone")
+data class ZoneEntity(
+    @PrimaryKey val id: Long,
+    val kind: ZoneKind,
+    val name: String?,
+    val latitude: Double,
+    val longitude: Double,
+    /** 0 when the source marks only a point. */
+    val radiusMetres: Int,
+    val sourceId: String,
+    val sourceRef: String,
+    val sourceUpdatedMillis: Long?,
+    val verification: VerificationStatus,
+)
+
+@Dao
+abstract class RoadDao {
+    @Query("SELECT * FROM source")
+    abstract suspend fun sources(): List<SourceEntity>
+
+    @Query("SELECT * FROM road WHERE id IN (:ids)")
+    abstract suspend fun roads(ids: Collection<Long>): List<RoadEntity>
+
+    @Query("SELECT * FROM limit_record WHERE segmentId = :segmentId")
+    abstract suspend fun limitRecords(segmentId: Long): List<LimitRecordEntity>
+
+    @Query("SELECT * FROM camera WHERE latitude BETWEEN :south AND :north AND longitude BETWEEN :west AND :east")
+    abstract suspend fun cameras(south: Double, west: Double, north: Double, east: Double): List<CameraEntity>
+
+    @Query("SELECT * FROM zone WHERE latitude BETWEEN :south AND :north AND longitude BETWEEN :west AND :east")
+    abstract suspend fun zones(south: Double, west: Double, north: Double, east: Double): List<ZoneEntity>
+
+    /** Every segment within about 1.1 km of a place, and some a little further. */
+    suspend fun segmentsAround(latitude: Double, longitude: Double): List<RoadSegmentEntity> {
+        val (a, b, c) = RoadGrid.rangesAround(latitude, longitude)
+        return segmentsInRanges(a.first, a.last, b.first, b.last, c.first, c.last)
+    }
+
+    // 16777215 is RoadGrid.MAX_SEGMENT_ID.
+    @Query(
+        """SELECT * FROM road_segment WHERE id IN (
+            SELECT `key` & 16777215 FROM road_cell WHERE `key` BETWEEN :a AND :b OR `key` BETWEEN :c AND :d OR `key` BETWEEN :e AND :f
+        )""",
+    )
+    protected abstract suspend fun segmentsInRanges(a: Long, b: Long, c: Long, d: Long, e: Long, f: Long): List<RoadSegmentEntity>
+}
+
+@Database(
+    entities = [
+        SourceEntity::class, RoadEntity::class, RoadSegmentEntity::class, RoadCellEntity::class,
+        LimitRecordEntity::class, CameraEntity::class, ZoneEntity::class,
+    ],
+    version = 1,
+)
+abstract class RoadDatabase : RoomDatabase() {
+    abstract fun roadDao(): RoadDao
+}

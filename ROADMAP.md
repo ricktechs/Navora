@@ -2,14 +2,14 @@
 
 Last updated: 25 December 2026
 
-**Now:** Phase 2 is built and tested on an emulator. **Next:** a real drive and battery measurement on a phone.
+**Now:** Phase 3 is built with OpenStreetMap data. **Next:** the open decisions below, a real drive, then Phase 4.
 
 | Phase | Status |
 |---|---|
 | 0. Foundation and risk checks | Done |
 | 1. Design system and driving screen | Built, look awaiting approval |
 | 2. GPS and driving session | Built, real drive and battery test remaining |
-| 3. Kenya data pack | Not started, has open questions |
+| 3. Kenya data pack | Built from OpenStreetMap, needs a host |
 | 4. Road matching and speed limits | Not started |
 | 5. Alerts and voice | Not started |
 | 6. Explore, details, history, data status | Not started |
@@ -21,21 +21,25 @@ Phases 0 to 5 make a usable advisory app. Stop for review after each phase, espe
 
 ## Picking up again
 
-- Latest work is on the `phase-2-gps` branch, which includes Phases 0 and 1. `main` still holds only the
+- Latest work is on the `phase-3-data-pack` branch, which includes Phases 0 to 2. `main` still holds only the
   original template. Nothing has been merged or pushed, and no remote is set up.
 - Run the app and tap **Start drive**, or **Try a simulated drive** and then the **SIMULATED** strip to see
   each state.
 - Details: [Phase 0](docs/phase-0-foundation.md), [Phase 1](docs/phase-1-dashboard.md),
-  [Phase 2](docs/phase-2-gps.md), [sources and licences](docs/source-and-licence-register.md).
+  [Phase 2](docs/phase-2-gps.md), [Phase 3](docs/phase-3-data-pack.md),
+  [coverage](docs/coverage-kenya.md), [sources and licences](docs/source-and-licence-register.md).
 
-All 75 tests pass (70 on the computer, 5 on an emulator), and the release build ran a drive on emulated
-GPS. No real drive has been made yet.
+All 102 tests pass (97 on the computer, 5 on an emulator), and the full Kenya pack was downloaded, installed
+and used in airplane mode on an emulator. No real drive has been made yet.
 
 ## Open decisions
 
 1. **Look:** are the colours, typeface, gauge and layout approved?
 2. **Red threshold:** red starts 1 km/h over the limit and amber 5 km/h below it. Suggested: keep red strict.
 3. **Real drive:** who will do the drive and battery test in [Phase 2](docs/phase-2-gps.md)?
+4. **Pack host:** where will the 176 MB pack be hosted? Release builds offer no download until this is set.
+5. **Missing limits:** 98% of road length has no limit, and trunk roads 81%. Should we survey signs, ask
+   KeNHA and NTSA, or both?
 
 ## Settled
 
@@ -48,14 +52,15 @@ Suggested in the plan and in use unless changed:
 - No backend until Phase 7: hosted data files, with reports kept on the phone.
 - Bluetooth offers a tap-to-start notification, which avoids asking for background location.
 
-## Must be resolved before Phase 3
+## Questions for people outside the project
 
-- [ ] Read the current Traffic Act and Speed Limits Rules. The 50 km/h town rule may have been replaced by
-      one about schools. No limit is inferred until this is settled.
-- [ ] Find an official camera source and its reuse terms. None has been found from NTSA.
-- [ ] Research KeNHA road data and its terms.
-- [ ] Decide whether our own limits can be published under OpenStreetMap's licence (ODbL), which mixing the
-      two may require.
+None blocks Phase 4. The findings so far are in the [register](docs/source-and-licence-register.md).
+
+- [ ] Read the current section 42 and Speed Limits Rules on the Kenya Law site in a browser. Only the 2012
+      text could be read here. No limit is worked out from the law until this is settled.
+- [ ] Ask NTSA for an official camera list and its reuse terms. None is published. OpenStreetMap has 6 cameras.
+- [ ] Ask KeNHA for road and limit data and its terms. None is published with a licence.
+- [ ] Decide whether our own limits can be published under OpenStreetMap's licence (ODbL), before adding any.
 
 ## Done
 
@@ -89,12 +94,13 @@ Suggested in the plan and in use unless changed:
 Done when speed stays live with the screen off and the display admits when GPS is poor.
 
 ### Phase 3: Kenya data pack
-- [ ] Import OpenStreetMap roads and limits with the desktop tool
-- [ ] Database for road segments, limits per direction and vehicle type, cameras and zones
-- [ ] Source, date and verification status on every record
-- [ ] Rules for conflicting sources, keeping every original record
-- [ ] Coverage report showing missing and conflicting limits
-- [ ] Offline Kenya map file and how it reaches the phone
+- [x] Import OpenStreetMap roads and limits with the desktop tool
+- [x] Database for road segments, limits per direction and vehicle type, cameras and zones
+- [x] Source, date and verification status on every record
+- [x] Rules for conflicting sources, keeping every original record
+- [x] Coverage report showing missing and conflicting limits
+- [x] Offline Kenya map file and how it reaches the phone
+- [ ] Choose a host for the pack and set it in release builds
 
 Done when every limit shows its source and conflicts are preserved.
 

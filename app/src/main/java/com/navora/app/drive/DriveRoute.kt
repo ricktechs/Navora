@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -38,7 +37,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -59,8 +57,8 @@ import com.navora.app.R
 import com.navora.app.map.MapInstall
 import com.navora.app.map.MapPalette
 import com.navora.app.map.OfflineMap
-import com.navora.app.map.installBundledMap
 import com.navora.app.sim.Scenario
+import com.navora.core.data.PackWork
 import com.navora.core.designsystem.LocalNavoraColors
 import com.navora.core.designsystem.NavoraIcons
 import com.navora.core.designsystem.NavoraTheme
@@ -83,16 +81,26 @@ fun DriveRoute(viewModel: DriveViewModel) {
             StartRoute(
                 onReady = { DriveService.start(context, state.options.record) },
                 onSimulate = { viewModel.update { it.copy(simulating = true) } },
-                recording = state.options.record,
-                onRecord = { record -> viewModel.update { it.copy(record = record) } },
-            )
+            ) {
+                val installed by viewModel.installedPack.collectAsStateWithLifecycle()
+                val work by viewModel.packWork.collectAsStateWithLifecycle()
+                if (work is PackWork.Downloading) KeepScreenOn()
+                PackCard(
+                    installed?.pack, work, BuildConfig.PACK_URL.isNotEmpty(),
+                    viewModel::checkForPack, viewModel::downloadPack, viewModel::cancelPack,
+                )
+                if (BuildConfig.DEBUG) {
+                    RecordSwitch(state.options.record, { record -> viewModel.update { it.copy(record = record) } })
+                }
+            }
             return@NavoraTheme
         }
 
         KeepScreenOn()
         // Movable, so switching between modes moves the running map instead of loading it again.
         val current by rememberUpdatedState(state)
-        val map = remember { movableContentOf { modifier: Modifier -> DriveMap(current, modifier) } }
+        val install by viewModel.map.collectAsStateWithLifecycle()
+        val map = remember { movableContentOf { modifier: Modifier -> DriveMap(current, install, modifier) } }
 
         DriveScreen(
             state = state,
@@ -113,7 +121,7 @@ fun DriveRoute(viewModel: DriveViewModel) {
 
 /** Asks for location when needed, then starts the drive. */
 @Composable
-private fun StartRoute(onReady: () -> Unit, onSimulate: () -> Unit, recording: Boolean, onRecord: (Boolean) -> Unit) {
+private fun StartRoute(onReady: () -> Unit, onSimulate: () -> Unit, footer: @Composable () -> Unit) {
     val context = LocalContext.current
     val activity = LocalActivity.current
     var granted by remember { mutableStateOf(DriveService.canTrack(context)) }
@@ -135,24 +143,20 @@ private fun StartRoute(onReady: () -> Unit, onSimulate: () -> Unit, recording: B
         refused -> LocationAccess.BLOCKED
         else -> LocationAccess.NOT_ASKED
     }
-    Box {
-        StartScreen(
-            access,
-            onStart = {
-                when (access) {
-                    LocationAccess.GRANTED -> onReady()
-                    LocationAccess.NOT_ASKED -> ask.launch(DrivePermissions)
-                    LocationAccess.BLOCKED -> context.startActivity(
-                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
-                    )
-                }
-            },
-            onSimulate = onSimulate,
-        )
-        if (BuildConfig.DEBUG && granted) {
-            RecordSwitch(recording, onRecord, Modifier.align(Alignment.BottomCenter).safeDrawingPadding())
-        }
-    }
+    StartScreen(
+        access,
+        onStart = {
+            when (access) {
+                LocationAccess.GRANTED -> onReady()
+                LocationAccess.NOT_ASKED -> ask.launch(DrivePermissions)
+                LocationAccess.BLOCKED -> context.startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+                )
+            }
+        },
+        onSimulate = onSimulate,
+        footer = footer,
+    )
 }
 
 private val DrivePermissions = buildList {
@@ -164,8 +168,8 @@ private val DrivePermissions = buildList {
 @Composable
 private fun RecordSwitch(on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier.toggleable(on, role = Role.Switch, onValueChange = onChange).padding(horizontal = 24.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = onChange).padding(vertical = 12.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -187,10 +191,8 @@ private fun KeepScreenOn() {
 }
 
 @Composable
-private fun DriveMap(state: DriveUiState, modifier: Modifier) {
-    val context = LocalContext.current
+private fun DriveMap(state: DriveUiState, install: MapInstall, modifier: Modifier) {
     val colors = LocalNavoraColors.current
-    val install by produceState<MapInstall>(MapInstall.Loading) { value = installBundledMap(context) }
     val position = state.snapshot.position
 
     Box(modifier.background(colors.background)) {

@@ -22,8 +22,15 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Where the Kenya data pack is hosted, ending in a slash. Until there is a host, release builds offer no download.
+    val packUrl = providers.gradleProperty("navora.packUrl")
     buildTypes {
+        debug {
+            // Served from a computer during development: see docs/phase-3-data-pack.md.
+            buildConfigField("String", "PACK_URL", "\"${packUrl.getOrElse("http://127.0.0.1:8080/")}\"")
+        }
         release {
+            buildConfigField("String", "PACK_URL", "\"${packUrl.getOrElse("")}\"")
             optimization {
                 enable = true
             }

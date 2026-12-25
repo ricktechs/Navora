@@ -3,8 +3,13 @@ package com.navora.app.drive
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.navora.app.BuildConfig
+import com.navora.app.map.MapInstall
+import com.navora.app.map.installBundledMap
 import com.navora.app.sim.Scenario
 import com.navora.app.sim.SimulatedDrive
+import com.navora.core.data.PackInstaller
+import com.navora.core.data.PackManifest
 import com.navora.core.domain.DriveSnapshot
 import com.navora.core.domain.Motion
 import com.navora.core.platform.Drive
@@ -60,7 +65,20 @@ private fun Motion.toSnapshot() = DriveSnapshot(
 class DriveViewModel @Inject constructor(
     @ApplicationContext context: Context,
     session: DriveSession,
+    private val packs: PackInstaller,
 ) : ViewModel() {
+    val packWork = packs.work
+    val installedPack = packs.installed.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** The installed Kenya map, or the small one bundled with debug builds. */
+    val map: StateFlow<MapInstall> = packs.installed.map { it?.map }.distinctUntilChanged()
+        .map { file -> if (file != null) MapInstall.Ready(file) else installBundledMap(context) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MapInstall.Loading)
+
+    fun checkForPack() = packs.check(BuildConfig.PACK_URL)
+    fun downloadPack(manifest: PackManifest) = packs.download(BuildConfig.PACK_URL, manifest)
+    fun cancelPack() = packs.cancel()
+
     private val simulated by lazy {
         val csv = context.assets.open("sim/thika_road_outbound.csv").bufferedReader().use { it.readText() }
         SimulatedDrive(SimulatedDrive.parseRoute(csv))

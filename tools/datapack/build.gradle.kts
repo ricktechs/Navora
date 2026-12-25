@@ -16,9 +16,18 @@ kotlin {
 
 application {
     mainClass = "com.navora.tools.datapack.MainKt"
+    applicationDefaultJvmArgs = listOf("-Xmx3g")
+}
+
+// The app's own schema, exported by Room, so the database written here is the one the app expects.
+sourceSets.main {
+    resources.srcDir(rootProject.file("core/data/schemas/com.navora.core.data.RoadDatabase"))
 }
 
 dependencies {
     implementation(project(":core:domain"))
+    implementation(libs.gson)
+    implementation(libs.osmpbf)
+    implementation(libs.sqlite.jdbc)
     testImplementation(libs.junit)
 }

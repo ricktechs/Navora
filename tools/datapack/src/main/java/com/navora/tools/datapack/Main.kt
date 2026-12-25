@@ -1,27 +1,73 @@
 package com.navora.tools.datapack
 
-import com.navora.core.domain.MaxspeedTag
+import com.google.gson.GsonBuilder
+import java.io.File
+import java.security.MessageDigest
+import java.time.Instant
+import java.time.ZoneOffset
+import java.util.zip.Deflater
+import java.util.zip.GZIPOutputStream
+import kotlin.system.exitProcess
 
-/** Summarises raw `maxspeed` values, one per input line. The Phase 3 importer builds on this. */
-fun main() {
-    print(summarise(generateSequence(::readLine)))
+private const val USAGE = "Usage: datapack OSM_FILE.osm.pbf MAP_FILE.pmtiles OUTPUT_FOLDER"
+
+/** Raise this when the pack's contents change without newer source data. */
+private const val REVISION = 1
+
+/** Builds a pack from an OpenStreetMap extract and a map cut from the same data. See docs/phase-3-data-pack.md. */
+fun main(args: Array<String>) {
+    if (args.size != 3) {
+        System.err.println(USAGE)
+        exitProcess(2)
+    }
+    val (osm, map, output) = args.map(::File)
+    val model = buildModel(readPbf(osm))
+    print(writePack(model, map, output))
 }
 
-internal fun summarise(values: Sequence<String>): String {
-    var explicit = 0
-    var legalDefault = 0
-    val unrecognised = sortedMapOf<String, Int>()
-    values.forEach { raw ->
-        when (MaxspeedTag.parse(raw)) {
-            is MaxspeedTag.Explicit -> explicit++
-            is MaxspeedTag.LegalDefault -> legalDefault++
-            is MaxspeedTag.Unrecognised -> unrecognised.merge(raw, 1, Int::plus)
+/** Writes the pack's files and returns the coverage report. */
+fun writePack(model: PackModel, map: File, output: File, isMock: Boolean = false): String {
+    output.mkdirs()
+    val database = File(output, "roads.db")
+    writeDatabase(model, database)
+    val roads = File(output, "roads.db.gz")
+    database.inputStream().use { input ->
+        object : GZIPOutputStream(roads.outputStream(), 1 shl 16) {
+            init {
+                def.setLevel(Deflater.BEST_COMPRESSION)
+            }
+        }.use(input::copyTo)
+    }
+    val unpackedBytes = database.length()
+    database.delete()
+    val target = File(output, "map.pmtiles")
+    if (map.canonicalFile != target.canonicalFile) map.copyTo(target, overwrite = true)
+
+    val date = Instant.ofEpochMilli(model.snapshotMillis).atZone(ZoneOffset.UTC).toLocalDate()
+    val manifest = mapOf(
+        "format" to 1,
+        "region" to "kenya",
+        "version" to "$date.$REVISION",
+        "sourceTimestampMillis" to model.snapshotMillis,
+        "isMock" to isMock,
+        "licence" to "Contains data © OpenStreetMap contributors, available under the Open Database License 1.0: https://www.openstreetmap.org/copyright",
+        "files" to listOf(roads to unpackedBytes, target to target.length()).map { (file, unpacked) ->
+            mapOf("name" to file.name, "bytes" to file.length(), "unpackedBytes" to unpacked, "sha256" to file.sha256())
+        },
+    )
+    File(output, "manifest.json").writeText(GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(manifest) + "\n")
+    return coverageReport(model).also { File(output, "coverage.md").writeText(it) }
+}
+
+private fun File.sha256(): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+    inputStream().use { input ->
+        val buffer = ByteArray(1 shl 16)
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            digest.update(buffer, 0, read)
         }
     }
-    return buildString {
-        appendLine("explicit: $explicit")
-        appendLine("legal default, no number: $legalDefault")
-        appendLine("unrecognised: ${unrecognised.values.sum()}")
-        unrecognised.forEach { (raw, count) -> appendLine("  \"$raw\": $count") }
-    }
+    return digest.digest().joinToString("") { "%02x".format(it) }
 }

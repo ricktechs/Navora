@@ -36,7 +36,7 @@ enum class LocationAccess {
 
 /** Shown before a drive. It explains the use of location before Android asks for it. */
 @Composable
-fun StartScreen(access: LocationAccess, onStart: () -> Unit, onSimulate: () -> Unit) {
+fun StartScreen(access: LocationAccess, onStart: () -> Unit, onSimulate: () -> Unit, footer: @Composable () -> Unit = {}) {
     val colors = LocalNavoraColors.current
     Box(
         Modifier.fillMaxSize().background(colors.background).safeDrawingPadding(),
@@ -83,6 +83,7 @@ fun StartScreen(access: LocationAccess, onStart: () -> Unit, onSimulate: () -> U
             TextButton(onSimulate, Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = MaterialTheme.shapes.medium) {
                 Text(stringResource(R.string.try_simulation), style = MaterialTheme.typography.titleMedium)
             }
+            footer()
         }
     }
 }
