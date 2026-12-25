@@ -106,7 +106,14 @@ fun GpsNotice(gps: GpsQuality, modifier: Modifier = Modifier) {
     ) {
         Icon(NavoraIcons.Warning, contentDescription = null, tint = colors.near, modifier = Modifier.size(24.dp))
         Text(
-            stringResource(if (gps == GpsQuality.LOST) R.string.gps_lost else R.string.gps_reduced),
+            stringResource(
+                when (gps) {
+                    GpsQuality.LOST -> R.string.gps_lost
+                    GpsQuality.SEARCHING -> R.string.gps_searching
+                    GpsQuality.OFF -> R.string.gps_off
+                    GpsQuality.GOOD, GpsQuality.REDUCED -> R.string.gps_reduced
+                },
+            ),
             style = MaterialTheme.typography.titleSmall,
             color = colors.text,
         )

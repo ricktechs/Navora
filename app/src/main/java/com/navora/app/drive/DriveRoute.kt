@@ -1,5 +1,13 @@
 package com.navora.app.drive
 
+import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -10,17 +18,21 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -29,6 +41,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
@@ -39,7 +52,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.navora.app.BuildConfig
 import com.navora.app.R
 import com.navora.app.map.MapInstall
 import com.navora.app.map.MapPalette
@@ -51,6 +66,7 @@ import com.navora.core.designsystem.NavoraIcons
 import com.navora.core.designsystem.NavoraTheme
 import com.navora.core.designsystem.SegmentedSwitch
 import com.navora.core.domain.GpsQuality
+import com.navora.core.platform.DriveService
 
 /** Where the car sits on the map: below centre, so more of the road ahead is visible. */
 private const val CAR_VERTICAL_BIAS = 0.3f
@@ -58,10 +74,22 @@ private const val CAR_VERTICAL_BIAS = 0.3f
 @Composable
 fun DriveRoute(viewModel: DriveViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     var choosing by remember { mutableStateOf(false) }
+    val driving = state.drive != null
 
-    KeepScreenOn()
     NavoraTheme(night = state.options.night) {
+        if (!driving && !state.options.simulating) {
+            StartRoute(
+                onReady = { DriveService.start(context, state.options.record) },
+                onSimulate = { viewModel.update { it.copy(simulating = true) } },
+                recording = state.options.record,
+                onRecord = { record -> viewModel.update { it.copy(record = record) } },
+            )
+            return@NavoraTheme
+        }
+
+        KeepScreenOn()
         // Movable, so switching between modes moves the running map instead of loading it again.
         val current by rememberUpdatedState(state)
         val map = remember { movableContentOf { modifier: Modifier -> DriveMap(current, modifier) } }
@@ -69,10 +97,83 @@ fun DriveRoute(viewModel: DriveViewModel) {
         DriveScreen(
             state = state,
             onChange = viewModel::update,
-            notice = { SimulationStrip(stringResource(state.options.scenario.label)) { choosing = true } },
+            notice = {
+                val drive = state.drive
+                if (drive != null) {
+                    LiveStrip(drive.recording, onOptions = { choosing = true }, onEnd = { DriveService.end(context) })
+                } else {
+                    SimulationStrip(stringResource(state.options.scenario.label)) { choosing = true }
+                }
+            },
             map = map,
         )
-        if (choosing) SimulationSheet(state.options, viewModel::update) { choosing = false }
+        if (choosing) OptionsSheet(state.options, simulated = !driving, viewModel::update) { choosing = false }
+    }
+}
+
+/** Asks for location when needed, then starts the drive. */
+@Composable
+private fun StartRoute(onReady: () -> Unit, onSimulate: () -> Unit, recording: Boolean, onRecord: (Boolean) -> Unit) {
+    val context = LocalContext.current
+    val activity = LocalActivity.current
+    var granted by remember { mutableStateOf(DriveService.canTrack(context)) }
+    var refused by rememberSaveable { mutableStateOf(false) }
+
+    // The answer can change in the phone's settings while the app is in the background.
+    LifecycleResumeEffect(Unit) {
+        granted = DriveService.canTrack(context)
+        onPauseOrDispose {}
+    }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        granted = DriveService.canTrack(context)
+        refused = !granted && activity?.shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION) == false
+        // A refused notification does not stop the drive; Android still lists it as running.
+        if (granted) onReady()
+    }
+    val access = when {
+        granted -> LocationAccess.GRANTED
+        refused -> LocationAccess.BLOCKED
+        else -> LocationAccess.NOT_ASKED
+    }
+    Box {
+        StartScreen(
+            access,
+            onStart = {
+                when (access) {
+                    LocationAccess.GRANTED -> onReady()
+                    LocationAccess.NOT_ASKED -> ask.launch(DrivePermissions)
+                    LocationAccess.BLOCKED -> context.startActivity(
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+                    )
+                }
+            },
+            onSimulate = onSimulate,
+        )
+        if (BuildConfig.DEBUG && granted) {
+            RecordSwitch(recording, onRecord, Modifier.align(Alignment.BottomCenter).safeDrawingPadding())
+        }
+    }
+}
+
+private val DrivePermissions = buildList {
+    add(Manifest.permission.ACCESS_FINE_LOCATION)
+    add(Manifest.permission.ACCESS_COARSE_LOCATION)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
+}.toTypedArray()
+
+@Composable
+private fun RecordSwitch(on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier.toggleable(on, role = Role.Switch, onValueChange = onChange).padding(horizontal = 24.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(R.string.record_drive),
+            style = MaterialTheme.typography.bodyMedium,
+            color = LocalNavoraColors.current.textMuted,
+        )
+        Switch(on, onCheckedChange = null)
     }
 }
 
@@ -156,26 +257,65 @@ fun SimulationStrip(scenario: String, onClick: () -> Unit) {
     )
 }
 
+/** Takes the simulation strip's place during a real drive. */
+@Composable
+fun LiveStrip(recording: Boolean, onOptions: () -> Unit, onEnd: () -> Unit) {
+    val colors = LocalNavoraColors.current
+    Row(
+        Modifier.fillMaxWidth().background(colors.surfaceHigh).statusBarsPadding(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier
+                .weight(1f)
+                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.options_title), onClick = onOptions)
+                .heightIn(min = 56.dp)
+                .padding(horizontal = 20.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Text(
+                stringResource(if (recording) R.string.live_strip_recording else R.string.live_strip),
+                style = MaterialTheme.typography.labelLarge,
+                color = colors.text,
+            )
+        }
+        TextButton(onEnd, Modifier.heightIn(min = 56.dp).padding(horizontal = 8.dp), shape = MaterialTheme.shapes.medium) {
+            Text(stringResource(R.string.end_drive), style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SimulationSheet(options: DriveOptions, onChange: ((DriveOptions) -> DriveOptions) -> Unit, onClose: () -> Unit) {
+private fun OptionsSheet(
+    options: DriveOptions,
+    simulated: Boolean,
+    onChange: ((DriveOptions) -> DriveOptions) -> Unit,
+    onClose: () -> Unit,
+) {
     ModalBottomSheet(onDismissRequest = onClose) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
         ) {
-            Text(stringResource(R.string.simulation_title), style = MaterialTheme.typography.titleLarge)
             Text(
-                stringResource(R.string.simulation_explanation),
-                Modifier.padding(top = 4.dp, bottom = 16.dp),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                stringResource(if (simulated) R.string.simulation_title else R.string.options_title),
+                Modifier.padding(bottom = 4.dp),
+                style = MaterialTheme.typography.titleLarge,
             )
+            if (simulated) {
+                Text(
+                    stringResource(R.string.simulation_explanation),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             SegmentedSwitch(
                 listOf(true to stringResource(R.string.night), false to stringResource(R.string.day)),
                 options.night,
                 { night -> onChange { it.copy(night = night) } },
-                Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp),
             )
+            if (!simulated) return@Column
             Scenario.entries.forEach { scenario ->
                 val selected = scenario == options.scenario
                 Row(
@@ -192,6 +332,15 @@ private fun SimulationSheet(options: DriveOptions, onChange: ((DriveOptions) -> 
                     RadioButton(selected, onClick = null)
                     Text(stringResource(scenario.label), style = MaterialTheme.typography.bodyLarge)
                 }
+            }
+            TextButton(
+                {
+                    onChange { it.copy(simulating = false) }
+                    onClose()
+                },
+                Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            ) {
+                Text(stringResource(R.string.simulation_leave), style = MaterialTheme.typography.titleMedium)
             }
         }
     }

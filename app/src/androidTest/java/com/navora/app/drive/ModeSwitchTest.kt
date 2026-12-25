@@ -24,6 +24,8 @@ class ModeSwitchTest {
     /** The live map moves into a box of another size and must fill it, not leave part of it black. */
     @Test
     fun mapFillsTheScreenAfterReturningFromTheDashboard() {
+        SystemClock.sleep(2_000)
+        click("Try a simulated drive")
         SystemClock.sleep(4_000)
         assertTrue("Map is black at launch", middleOfScreenIsDrawn())
         repeat(2) {

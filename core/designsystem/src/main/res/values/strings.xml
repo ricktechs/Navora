@@ -27,5 +27,7 @@
     <string name="distance_km">%1$s km</string>
     <string name="gps_reduced">Location is less accurate right now</string>
     <string name="gps_lost">GPS signal lost</string>
+    <string name="gps_searching">Looking for a GPS signal</string>
+    <string name="gps_off">Location is off in phone settings</string>
     <string name="voice_alerts">Voice alerts</string>
 </resources>

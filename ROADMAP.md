@@ -2,13 +2,13 @@
 
 Last updated: 25 December 2026
 
-**Now:** Phases 0 and 1 are built. **Next:** answer the open decisions below, then start Phase 2.
+**Now:** Phase 2 is built and tested on an emulator. **Next:** a real drive and battery measurement on a phone.
 
 | Phase | Status |
 |---|---|
 | 0. Foundation and risk checks | Done |
 | 1. Design system and driving screen | Built, look awaiting approval |
-| 2. GPS and driving session | Next |
+| 2. GPS and driving session | Built, real drive and battery test remaining |
 | 3. Kenya data pack | Not started, has open questions |
 | 4. Road matching and speed limits | Not started |
 | 5. Alerts and voice | Not started |
@@ -21,21 +21,21 @@ Phases 0 to 5 make a usable advisory app. Stop for review after each phase, espe
 
 ## Picking up again
 
-- Latest work is on the `phase-1-dashboard` branch, which includes Phase 0. `main` still holds only the
+- Latest work is on the `phase-2-gps` branch, which includes Phases 0 and 1. `main` still holds only the
   original template. Nothing has been merged or pushed, and no remote is set up.
-- Start Phase 2 on a new branch from `phase-1-dashboard`.
-- Run the app and tap the **SIMULATED** strip to see each state.
+- Run the app and tap **Start drive**, or **Try a simulated drive** and then the **SIMULATED** strip to see
+  each state.
 - Details: [Phase 0](docs/phase-0-foundation.md), [Phase 1](docs/phase-1-dashboard.md),
-  [sources and licences](docs/source-and-licence-register.md).
+  [Phase 2](docs/phase-2-gps.md), [sources and licences](docs/source-and-licence-register.md).
 
-At the end of Phase 1 all 50 tests passed (46 on the computer, 4 on an emulator) and the release build
-opened. Nothing has been run on a real phone yet.
+All 75 tests pass (70 on the computer, 5 on an emulator), and the release build ran a drive on emulated
+GPS. No real drive has been made yet.
 
 ## Open decisions
 
 1. **Look:** are the colours, typeface, gauge and layout approved?
 2. **Red threshold:** red starts 1 km/h over the limit and amber 5 km/h below it. Suggested: keep red strict.
-3. **Test phone:** is a real Android phone available? Phase 2 needs one.
+3. **Real drive:** who will do the drive and battery test in [Phase 2](docs/phase-2-gps.md)?
 
 ## Settled
 
@@ -77,12 +77,13 @@ Suggested in the plan and in use unless changed:
 ## Remaining
 
 ### Phase 2: GPS and driving session
-- [ ] Location permission, with a clear explanation first
-- [ ] Trip tracking that continues with the screen off
-- [ ] Speed smoothing that keeps real changes visible
-- [ ] Handling of GPS jumps, poor accuracy and lost signal
-- [ ] Trip recording and replay for tests
-- [ ] Replace the simulator as the main source of the driving screen
+- [x] Location permission, with a clear explanation first
+- [x] Trip tracking that continues with the screen off
+- [x] Speed smoothing that keeps real changes visible
+- [x] Handling of GPS jumps, poor accuracy and lost signal
+- [x] Trip recording and replay for tests
+- [x] Replace the simulator as the main source of the driving screen
+- [ ] Check speed, gaps and screen-off tracking on a real drive
 - [ ] Measure battery use on a real phone, including the map's `TextureView`
 
 Done when speed stays live with the screen off and the display admits when GPS is poor.

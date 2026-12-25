@@ -2,7 +2,17 @@ package com.navora.core.domain
 
 data class GeoPosition(val latitude: Double, val longitude: Double, val bearingDegrees: Double)
 
-enum class GpsQuality { GOOD, REDUCED, LOST }
+enum class GpsQuality {
+    GOOD,
+    REDUCED,
+    LOST,
+
+    /** No usable reading yet on this drive. */
+    SEARCHING,
+
+    /** Location is switched off in the phone's settings. */
+    OFF,
+}
 
 data class SpeedLimit(val kmh: Int, val verification: VerificationStatus)
 

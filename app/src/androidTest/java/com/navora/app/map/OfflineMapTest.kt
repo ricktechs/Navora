@@ -12,6 +12,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.maplibre.android.maps.MapLibreMap
 
 @RunWith(AndroidJUnit4::class)
 class OfflineMapTest {
@@ -21,16 +22,18 @@ class OfflineMapTest {
     @Test
     fun drawsRoadsAndNamesFromTheLocalFile() {
         val install = runBlocking { installBundledMap(compose.activity) } as MapInstall.Ready
-        var roads = 0
-        var names = 0
+        var rendered: MapLibreMap? = null
         compose.setContent {
-            OfflineMap(install.file, MapPalette.Night, GeoPosition(-1.2700, 36.8350, 0.0), 0f, Modifier.fillMaxSize()) { map ->
-                val screen = RectF(0f, 0f, map.width, map.height)
-                roads = map.queryRenderedFeatures(screen, "roads-highway", "roads-major").size
-                names = map.queryRenderedFeatures(screen, "road-names").size
+            OfflineMap(install.file, MapPalette.Night, GeoPosition(-1.2700, 36.8350, 0.0), 0f, Modifier.fillMaxSize()) {
+                rendered = it
             }
         }
-        compose.waitUntil(30_000) { roads > 0 && names > 0 }
+        // Names can be placed after the last "finished" callback, so ask the map itself until they appear.
+        compose.waitUntil(30_000) {
+            compose.runOnUiThread {
+                rendered?.let { it.count("roads-highway", "roads-major") > 0 && it.count("road-names") > 0 } == true
+            }
+        }
     }
 
     @Test
@@ -38,4 +41,7 @@ class OfflineMapTest {
         val style = compose.activity.assets.open("map/style.json").bufferedReader().use { it.readText() }
         assertFalse(Regex("https?://").containsMatchIn(style))
     }
+
+    private fun MapLibreMap.count(vararg layers: String) =
+        queryRenderedFeatures(RectF(0f, 0f, width, height), *layers).size
 }

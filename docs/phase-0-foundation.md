@@ -7,7 +7,7 @@
 | `:app` | Screens, navigation, dependency wiring | Yes |
 | `:core:designsystem` | Theme and driving components | Yes |
 | `:core:data` | Room, preferences, data packs, sync | Yes |
-| `:core:platform` | GPS, speech, audio, Bluetooth (empty until Phase 2) | Yes |
+| `:core:platform` | GPS and the driving session; later speech, audio, Bluetooth | Yes |
 | `:core:domain` | Models and rules | No |
 | `:vehicle-api` | Read-only vehicle boundary, disabled | No |
 | `:tools:datapack` | Desktop tool that will build Kenya data packs | No |

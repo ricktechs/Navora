@@ -1,0 +1,6 @@
+<resources>
+    <string name="drive_channel">Drive in progress</string>
+    <string name="drive_notification_title">Drive in progress</string>
+    <string name="drive_notification_text">Using GPS to measure your speed</string>
+    <string name="drive_notification_end">End drive</string>
+</resources>

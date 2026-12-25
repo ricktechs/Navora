@@ -1,7 +1,7 @@
 # Phase 1: design system and driving screen
 
-Everything shown is simulated, and a strip at the top always says so. Tap the strip to pick a state or
-switch between night and day. Phase 2 replaces the simulator with GPS.
+Tap **Try a simulated drive** to see it on invented data, which a strip at the top always points out. Tap the
+strip to pick a state or switch between night and day. [Phase 2](phase-2-gps.md) added real GPS.
 
 ## Rules the screen follows
 
