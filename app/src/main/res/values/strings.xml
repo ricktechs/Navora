@@ -2,4 +2,23 @@
     <string name="app_name">Navora</string>
     <string name="map_not_installed">No offline map installed</string>
     <string name="osm_attribution">© OpenStreetMap contributors</string>
+    <string name="your_position">Your position</string>
+    <string name="mode_map">Map</string>
+    <string name="mode_dashboard">Dashboard</string>
+    <string name="road_unknown">Road not known</string>
+    <string name="night">Night</string>
+    <string name="day">Day</string>
+    <string name="simulation_strip">SIMULATED, not real data: %1$s</string>
+    <string name="simulation_title">Simulated drive</string>
+    <string name="simulation_explanation">Speeds, limits and cameras here are invented to test the screen.</string>
+    <string name="scenario_drive">Moving drive</string>
+    <string name="scenario_within">Within the limit</string>
+    <string name="scenario_near">Near the limit</string>
+    <string name="scenario_over">Over the limit</string>
+    <string name="scenario_camera">Camera ahead</string>
+    <string name="scenario_unknown">Limit unknown</string>
+    <string name="scenario_conflict">Sources disagree</string>
+    <string name="scenario_reported">Reported limit</string>
+    <string name="scenario_gps_reduced">Weak GPS</string>
+    <string name="scenario_gps_lost">GPS lost</string>
 </resources>

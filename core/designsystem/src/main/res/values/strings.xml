@@ -1,0 +1,31 @@
+<resources>
+    <string name="kmh">km/h</string>
+    <string name="speed_description">Speed %1$d kilometres per hour</string>
+    <string name="speed_unknown_description">Speed not available</string>
+    <string name="limit_unknown">Limit unknown</string>
+    <string name="limit_description">Speed limit %1$d kilometres per hour</string>
+    <string name="limit_reported_description">Reported speed limit %1$d kilometres per hour, not verified</string>
+    <string name="source_official">Official source</string>
+    <string name="source_signage">Seen on road sign</string>
+    <string name="source_osm">From OpenStreetMap</string>
+    <string name="source_inferred">Worked out from rules</string>
+    <string name="source_reported">Reported, not verified</string>
+    <string name="source_conflicting">Sources disagree</string>
+    <string name="status_no_speed">Waiting for GPS</string>
+    <string name="status_follow_signs">Follow the road signs</string>
+    <string name="status_over">%1$d km/h over limit</string>
+    <string name="status_at">At the limit</string>
+    <string name="status_below">%1$d km/h below limit</string>
+    <string name="alert_camera">Speed camera</string>
+    <string name="alert_camera_reported">Possible camera</string>
+    <string name="alert_limit_change">Limit changes</string>
+    <string name="alert_school">School zone</string>
+    <string name="alert_unconfirmed">Reported, not verified</string>
+    <string name="alert_limit">Limit %1$d km/h</string>
+    <string name="alert_limit_unknown">Limit unknown</string>
+    <string name="distance_m">%1$d m</string>
+    <string name="distance_km">%1$s km</string>
+    <string name="gps_reduced">Location is less accurate right now</string>
+    <string name="gps_lost">GPS signal lost</string>
+    <string name="voice_alerts">Voice alerts</string>
+</resources>
