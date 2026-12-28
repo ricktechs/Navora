@@ -1,8 +1,7 @@
 # Phase 2: GPS and driving session
 
 The driving screen now runs on the phone's GPS. The simulator is still there, from the start screen, and a
-real drive always takes priority over it. There is no limit, road name or camera data on a real drive until
-Phase 4, so those show as unknown.
+real drive always takes priority over it. [Phase 4](phase-4-road-matching.md) added the road name and limit.
 
 ## How a drive works
 

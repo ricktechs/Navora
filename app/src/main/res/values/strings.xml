@@ -22,7 +22,7 @@
     <string name="start_ready">Your speed stays live with the screen off, until you tap End drive here or in the notification.</string>
     <string name="start_permission">Precise location is used to measure your speed and show where you are. It is read only during a drive you start, including with the screen off, and it stays on this phone.</string>
     <string name="start_blocked">Precise location is not allowed. In the phone settings, open Permissions, then Location, and allow precise location while using the app.</string>
-    <string name="start_no_limits">Speed limits and cameras are not available yet. Follow the road signs.</string>
+    <string name="start_no_limits">Limits are known on few roads and may be out of date. Cameras are not available yet. Always follow the road signs.</string>
     <string name="pack_title">Kenya map and road data</string>
     <string name="pack_none">Not on this phone yet. Once downloaded, the map works without internet.</string>
     <string name="pack_unavailable">Not on this phone, and not available to download yet.</string>

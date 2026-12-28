@@ -12,7 +12,9 @@ import com.navora.app.sim.SimulatedDrive
 import com.navora.core.data.PackInstaller
 import com.navora.core.data.PackManifest
 import com.navora.core.domain.DriveSnapshot
+import com.navora.core.domain.GpsQuality
 import com.navora.core.domain.Motion
+import com.navora.core.domain.RoadView
 import com.navora.core.platform.Drive
 import com.navora.core.platform.DriveSession
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -50,17 +52,20 @@ data class DriveUiState(
     val drive: Drive? = null,
 )
 
-private val Waiting = Motion.Searching.toSnapshot()
+private val Waiting = Drive(Motion.Searching, recording = false).toSnapshot()
 
-/** Road, limit and events stay unknown until Phase 4 can match the position to a road. */
-private fun Motion.toSnapshot() = DriveSnapshot(
-    speedKmh = speedMps?.let { (it * 3.6).roundToInt() },
-    limit = null,
-    gps = gps,
-    roadName = null,
-    nextAlert = null,
-    position = position,
-)
+/** The road and its limit are withdrawn while GPS is weak or lost, as the car may have turned off since. */
+internal fun Drive.toSnapshot(): DriveSnapshot {
+    val sure = road.takeIf { motion.gps == GpsQuality.GOOD } ?: RoadView.Unknown
+    return DriveSnapshot(
+        speedKmh = motion.speedMps?.let { (it * 3.6).roundToInt() },
+        limit = sure.limit,
+        gps = motion.gps,
+        roadName = sure.name,
+        nextAlert = sure.next,
+        position = motion.position,
+    )
+}
 
 @HiltViewModel
 class DriveViewModel @Inject constructor(
@@ -98,7 +103,7 @@ class DriveViewModel @Inject constructor(
 
     /** A real drive always wins, so invented data can never cover it. */
     val state: StateFlow<DriveUiState> = combine(session.drive, simulation, options) { drive, simulation, options ->
-        DriveUiState(drive?.motion?.toSnapshot() ?: simulation ?: Waiting, options, drive)
+        DriveUiState(drive?.toSnapshot() ?: simulation ?: Waiting, options, drive)
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DriveUiState(Waiting, DriveOptions()))
 

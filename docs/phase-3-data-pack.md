@@ -3,8 +3,7 @@
 A pack holds the offline map and the road database for all of Kenya. A desktop tool builds it, and the app
 downloads it. The pack of 24 December 2026 is a 176 MB download and takes 228 MB on the phone.
 
-The road data is not used while driving yet. Matching the car to a road is Phase 4, so a real drive still
-shows the limit as unknown.
+[Phase 4](phase-4-road-matching.md) uses the road data to show the road and its limit during a drive.
 
 ## What is in it
 

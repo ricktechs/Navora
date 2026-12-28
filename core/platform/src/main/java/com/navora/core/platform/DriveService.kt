@@ -17,14 +17,21 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.navora.core.domain.DriveTracker
+import com.navora.core.domain.LocationFix
+import com.navora.core.domain.RoadFollower
+import com.navora.core.domain.RoadSource
+import com.navora.core.domain.RoadView
 import dagger.hilt.android.AndroidEntryPoint
 import java.io.IOException
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.merge
@@ -35,6 +42,7 @@ import kotlinx.coroutines.launch
 class DriveService : Service() {
     @Inject internal lateinit var source: LocationSource
     @Inject lateinit var session: DriveSession
+    @Inject lateinit var roads: RoadSource
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var tracking: Job? = null
@@ -46,8 +54,11 @@ class DriveService : Service() {
             showNotification()
             if (tracking == null) {
                 val record = intent.getBooleanExtra(EXTRA_RECORD, false)
-                session.update(Drive(DriveTracker().at(0), recording = false))
-                tracking = scope.launch { track(record) }
+                session.start()
+                // Followed separately, so that loading roads never holds up the speed.
+                val fixes = Channel<LocationFix>(Channel.UNLIMITED)
+                scope.launch { follow(fixes) }
+                tracking = scope.launch { track(record, fixes) }
             }
         } else {
             stopSelf()
@@ -58,12 +69,12 @@ class DriveService : Service() {
 
     override fun onDestroy() {
         scope.cancel()
-        session.update(null)
+        session.end()
         super.onDestroy()
     }
 
     @RequiresPermission(Manifest.permission.ACCESS_FINE_LOCATION)
-    private suspend fun track(record: Boolean) {
+    private suspend fun track(record: Boolean, usable: Channel<LocationFix>) {
         val tracker = DriveTracker()
         var recorder = if (record) openRecorder() else null
         val ticks = flow<LocationEvent?> {
@@ -76,7 +87,7 @@ class DriveService : Service() {
             merge(source.events(), ticks).collect { event ->
                 when (event) {
                     is LocationEvent.Fix -> {
-                        tracker.onFix(event.fix)
+                        if (tracker.onFix(event.fix)) usable.trySend(event.fix)
                         try {
                             recorder?.add(event.fix)
                         } catch (e: IOException) {
@@ -88,10 +99,28 @@ class DriveService : Service() {
                     is LocationEvent.Enabled -> tracker.onLocationEnabled(event.enabled)
                     null -> Unit
                 }
-                session.update(Drive(tracker.at(SystemClock.elapsedRealtime()), recorder != null))
+                val motion = tracker.at(SystemClock.elapsedRealtime())
+                val recording = recorder != null
+                session.update { it.copy(motion = motion, recording = recording) }
             }
         } finally {
             runCatching { recorder?.close() }
+        }
+    }
+
+    private suspend fun follow(fixes: ReceiveChannel<LocationFix>) {
+        val follower = RoadFollower(roads)
+        for (fix in fixes) {
+            val view = try {
+                follower.onFix(fix)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Damaged road data must not end the drive. The road and limit show as unknown.
+                Log.w(TAG, "Could not match the road", e)
+                RoadView.Unknown
+            }
+            session.update { it.copy(road = view) }
         }
     }
 

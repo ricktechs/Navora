@@ -134,6 +134,18 @@ abstract class RoadDao {
         return segmentsInRanges(a.first, a.last, b.first, b.last, c.first, c.last)
     }
 
+    /** The roads those segments belong to. */
+    suspend fun roadsAround(latitude: Double, longitude: Double): List<RoadEntity> {
+        val (a, b, c) = RoadGrid.rangesAround(latitude, longitude)
+        return roadsInRanges(a.first, a.last, b.first, b.last, c.first, c.last)
+    }
+
+    /** Every limit stated for those segments. */
+    suspend fun limitRecordsAround(latitude: Double, longitude: Double): List<LimitRecordEntity> {
+        val (a, b, c) = RoadGrid.rangesAround(latitude, longitude)
+        return limitRecordsInRanges(a.first, a.last, b.first, b.last, c.first, c.last)
+    }
+
     // 16777215 is RoadGrid.MAX_SEGMENT_ID.
     @Query(
         """SELECT * FROM road_segment WHERE id IN (
@@ -141,6 +153,20 @@ abstract class RoadDao {
         )""",
     )
     protected abstract suspend fun segmentsInRanges(a: Long, b: Long, c: Long, d: Long, e: Long, f: Long): List<RoadSegmentEntity>
+
+    @Query(
+        """SELECT * FROM road WHERE id IN (SELECT roadId FROM road_segment WHERE id IN (
+            SELECT `key` & 16777215 FROM road_cell WHERE `key` BETWEEN :a AND :b OR `key` BETWEEN :c AND :d OR `key` BETWEEN :e AND :f
+        ))""",
+    )
+    protected abstract suspend fun roadsInRanges(a: Long, b: Long, c: Long, d: Long, e: Long, f: Long): List<RoadEntity>
+
+    @Query(
+        """SELECT * FROM limit_record WHERE segmentId IN (
+            SELECT `key` & 16777215 FROM road_cell WHERE `key` BETWEEN :a AND :b OR `key` BETWEEN :c AND :d OR `key` BETWEEN :e AND :f
+        )""",
+    )
+    protected abstract suspend fun limitRecordsInRanges(a: Long, b: Long, c: Long, d: Long, e: Long, f: Long): List<LimitRecordEntity>
 }
 
 @Database(

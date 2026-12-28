@@ -32,13 +32,14 @@ class DriveTracker {
         enabled = isEnabled
     }
 
-    fun onFix(fix: LocationFix) {
+    /** Returns whether the reading was good enough to use. */
+    fun onFix(fix: LocationFix): Boolean {
         val previous = last
-        if (previous != null && fix.elapsedMillis <= previous.elapsedMillis) return
+        if (previous != null && fix.elapsedMillis <= previous.elapsedMillis) return false
         val accuracy = fix.accuracyMetres
         if (accuracy == null || accuracy > UNUSABLE_ACCURACY_METRES) {
             weak = true
-            return
+            return false
         }
 
         // After a long silence, such as a tunnel, the old position says nothing about the new one.
@@ -48,12 +49,13 @@ class DriveTracker {
             suspect = fix
             if (suspects < AGREEING_FIXES_TO_ACCEPT_JUMP) {
                 weak = true
-                return
+                return false
             }
             accept(fix, smooth = false)
         } else {
             accept(fix, smooth = continues)
         }
+        return true
     }
 
     fun at(elapsedMillis: Long): Motion {

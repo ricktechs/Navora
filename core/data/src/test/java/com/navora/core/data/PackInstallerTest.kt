@@ -4,6 +4,9 @@ import android.app.Application
 import android.content.Context
 import androidx.room.Room
 import com.navora.core.domain.GeoPoint
+import com.navora.core.domain.LocationFix
+import com.navora.core.domain.RoadFollower
+import com.navora.core.domain.RoadView
 import com.navora.core.domain.RoadShape
 import com.navora.core.domain.SpeedLimit
 import com.navora.core.domain.TravelDirection
@@ -122,6 +125,27 @@ class PackInstallerTest {
         )
         assertEquals(270, dao.cameras(-1.3, 36.8, -1.2, 36.9).single().directionDegrees)
         roads.close()
+    }
+
+    @Test
+    fun `a drive over the installed roads shows their names and limits`() = runBlocking {
+        val source = PackRoadSource(context, installer)
+        // South-east along Test Road, then onto the road without a name or limit.
+        val drive = (0..19).map { second ->
+            LocationFix(second * 1_000L, -1.2700 - second * 0.0001, 36.8350 + second * 0.0001, 5f, 15.7f, 0.4f, 135f)
+        }
+        suspend fun views() = RoadFollower(source).let { follower -> drive.map { follower.onFix(it) } }
+        assertEquals(setOf(RoadView.Unknown), views().toSet())
+
+        install()
+        val views = views()
+        assertEquals(RoadView("Test Road", SpeedLimit(80, VerificationStatus.IMPORTED_OSM), null), views[6])
+        assertEquals(RoadView.Unknown, views.last())
+
+        // The same source picks up a newer pack.
+        publish(snapshotDay = 2, limit = "50")
+        install()
+        assertEquals(50, views()[6].limit?.kmh)
     }
 
     @Test

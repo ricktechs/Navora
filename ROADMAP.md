@@ -2,7 +2,7 @@
 
 Last updated: 28 December 2026
 
-**Now:** Phase 3 is built with OpenStreetMap data. **Next:** the open decisions below, a real drive, then Phase 4.
+**Now:** Phase 4 works on made-up trips. **Next:** record a real drive, check the matching against it, then Phase 5.
 
 | Phase | Status |
 |---|---|
@@ -10,7 +10,7 @@ Last updated: 28 December 2026
 | 1. Design system and driving screen | Built, look awaiting approval |
 | 2. GPS and driving session | Built, real drive and battery test remaining |
 | 3. Kenya data pack | Done, from OpenStreetMap |
-| 4. Road matching and speed limits | Not started |
+| 4. Road matching and speed limits | Built, real drive and review remaining |
 | 5. Alerts and voice | Not started |
 | 6. Explore, details, history, data status | Not started |
 | 7. Sync and community reports | Not started |
@@ -21,15 +21,17 @@ Phases 0 to 5 make a usable advisory app. Stop for review after each phase, espe
 
 ## Picking up again
 
-- `main` holds Phases 0 to 3, and is public on [GitHub](https://github.com/ricktechs/Navora).
+- `main` holds Phases 0 to 3, and is public on [GitHub](https://github.com/ricktechs/Navora). Phase 4 is on the
+  `phase-4-road-matching` branch.
 - On a new phone, tap **Get the Kenya map** first. Without it, debug builds only have a map of central Nairobi.
 - Run the app and tap **Start drive**, or **Try a simulated drive** and then the **SIMULATED** strip to see
   each state.
 - Details: [Phase 0](docs/phase-0-foundation.md), [Phase 1](docs/phase-1-dashboard.md),
   [Phase 2](docs/phase-2-gps.md), [Phase 3](docs/phase-3-data-pack.md),
+  [Phase 4](docs/phase-4-road-matching.md),
   [coverage](docs/coverage-kenya.md), [sources and licences](docs/source-and-licence-register.md).
 
-All 106 tests pass (101 on the computer, 5 on an emulator), and the full Kenya pack was downloaded, installed
+All 131 tests pass (126 on the computer, 5 on an emulator), and the full Kenya pack was downloaded, installed
 and used in airplane mode on an emulator. No real drive has been made yet.
 
 ## Open decisions
@@ -105,10 +107,11 @@ Done when speed stays live with the screen off and the display admits when GPS i
 Done when every limit shows its source and conflicts are preserved.
 
 ### Phase 4: Road matching and speed limits
-- [ ] Match the car to the right road and direction, with a confidence score
-- [ ] Tell parallel roads and opposite carriageways apart
-- [ ] Avoid flickering between roads or limits
-- [ ] Look ahead along the likely road (uncertain at junctions, as there is no chosen route)
+- [x] Match the car to the right road and direction, with a confidence score
+- [x] Tell parallel roads and opposite carriageways apart
+- [x] Avoid flickering between roads or limits
+- [x] Look ahead along the likely road (uncertain at junctions, as there is no chosen route)
+- [ ] Check matching on recorded real drives, and limits against road signs
 
 Done when test trips match correctly and low confidence shows "unknown".
 
