@@ -27,6 +27,7 @@ sourceSets.main {
 dependencies {
     implementation(project(":core:domain"))
     implementation(libs.gson)
+    implementation(libs.kotlinx.coroutines.core)
     implementation(libs.osmpbf)
     implementation(libs.sqlite.jdbc)
     testImplementation(libs.junit)

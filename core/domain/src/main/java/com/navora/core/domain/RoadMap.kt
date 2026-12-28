@@ -174,6 +174,10 @@ class RoadMap(val pieces: List<RoadPiece>) {
 
         private fun compass(east: Double, north: Double) = (Math.toDegrees(atan2(east, north)) + 360) % 360
 
+        /** The compass direction from one nearby place to another. */
+        fun bearing(from: GeoPoint, to: GeoPoint): Double =
+            compass((to.longitude - from.longitude) * cos(Math.toRadians(from.latitude)), to.latitude - from.latitude)
+
         fun angleBetween(a: Double, b: Double): Double = abs(((a - b) % 360 + 540) % 360 - 180)
     }
 }

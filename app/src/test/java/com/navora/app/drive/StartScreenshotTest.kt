@@ -10,6 +10,10 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.navora.app.sim.Place
+import com.navora.app.sim.TripPhase
+import com.navora.app.sim.TripPlan
+import com.navora.app.sim.TripProblem
 import com.navora.core.data.DataPack
 import com.navora.core.data.PackFile
 import com.navora.core.data.PackManifest
@@ -20,6 +24,8 @@ import com.navora.core.designsystem.NavoraTheme
 import com.navora.core.domain.DriveSnapshot
 import com.navora.core.domain.GeoPosition
 import com.navora.core.domain.GpsQuality
+import com.navora.core.domain.Reception
+import com.navora.core.domain.TripScore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,18 +43,18 @@ class StartScreenshotTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun ready() = capture("start_ready") { StartScreen(LocationAccess.GRANTED, {}, {}) }
+    fun ready() = capture("start_ready") { StartScreen(LocationAccess.GRANTED, {}, {}, {}) }
 
     @Test
-    fun permission() = capture("start_permission") { StartScreen(LocationAccess.NOT_ASKED, {}, {}) }
+    fun permission() = capture("start_permission") { StartScreen(LocationAccess.NOT_ASKED, {}, {}, {}) }
 
     @Test
     fun permissionLargeText() = capture("start_permission_small_text2.0", "w320dp-h640dp-xhdpi", textScale = 2f) {
-        StartScreen(LocationAccess.NOT_ASKED, {}, {})
+        StartScreen(LocationAccess.NOT_ASKED, {}, {}, {})
     }
 
     @Test
-    fun blockedDay() = capture("start_blocked_day", night = false) { StartScreen(LocationAccess.BLOCKED, {}, {}) }
+    fun blockedDay() = capture("start_blocked_day", night = false) { StartScreen(LocationAccess.BLOCKED, {}, {}, {}) }
 
     @Test
     fun packNone() = capture("pack_none") { Start(null, PackWork.Idle) }
@@ -64,13 +70,53 @@ class StartScreenshotTest {
 
     @Test
     fun packFailedFromComputer() = capture("pack_failed_from_computer") {
-        StartScreen(LocationAccess.GRANTED, {}, {}) {
+        StartScreen(LocationAccess.GRANTED, {}, {}, {}) {
             PackCard(null, PackWork.Failed(PackProblem.NO_CONNECTION), canDownload = true, {}, {}, {}, fromComputer = true)
         }
     }
 
     @Test
     fun packInstalled() = capture("pack_installed") { Start(installed, PackWork.UpToDate) }
+
+    private val nyeri = Place("Nyeri", -0.4193, 36.9517)
+    private val nairobi = Place("Nairobi", -1.2890, 36.8173)
+    private val plan = TripPlan(nyeri, nairobi)
+
+    @Test
+    fun tripSetup() = capture("trip_setup", "w411dp-h1100dp-xhdpi") { Setup(TripPhase.Planning(plan)) }
+
+    @Test
+    fun tripSetupCustom() = capture("trip_setup_custom_day", "w411dp-h1100dp-xhdpi", night = false) {
+        Setup(TripPhase.Planning(plan.copy(custom = true, customKmh = 110, reception = Reception.CITY, playback = 20)))
+    }
+
+    @Test
+    fun tripSetupProblem() = capture("trip_setup_problem", "w411dp-h1100dp-xhdpi") {
+        Setup(TripPhase.Planning(plan.copy(to = nyeri), problem = TripProblem.SAME_PLACE))
+    }
+
+    @Test
+    fun tripSetupLargeText() = capture("trip_setup_small_text2.0", "w320dp-h640dp-xhdpi", textScale = 2f) { Setup(TripPhase.Planning(plan.copy(custom = true))) }
+
+    @Composable
+    private fun Setup(phase: TripPhase.Planning) = TripSetupScreen(phase, listOf(nyeri, nairobi), hasRoads = true, {}, {}, {})
+
+    @Test
+    fun tripResult() = capture("trip_result") {
+        TripResultScreen(TripPhase.Finished(plan, true, 152_800.0, 6_320, TripScore(6_300, 5_900, 5_880, 0, 2_400, 2_391, 3)), {}, {})
+    }
+
+    @Test
+    fun tripDriving() = capture("trip_driving") {
+        val snapshot = DriveSnapshot(63, null, GpsQuality.GOOD, "Thika Road", null, GeoPosition(-1.27, 36.8, 0.0))
+        val trip = TripPhase.Driving(plan, snapshot, 12_400.0, 152_800.0, 700, TripScore())
+        DriveScreen(
+            DriveUiState(snapshot, DriveOptions(), trip = trip),
+            onChange = {},
+            notice = { TripStrip(trip) {} },
+            map = { Box(it.background(LocalNavoraColors.current.surfaceHigh)) },
+        )
+    }
 
     private val installed = DataPack("kenya", "2026-12-24.1", 1_798_147_274_000, 0, isMock = false)
     private val manifest = PackManifest(
@@ -80,7 +126,7 @@ class StartScreenshotTest {
 
     @Composable
     private fun Start(pack: DataPack?, work: PackWork) =
-        StartScreen(LocationAccess.GRANTED, {}, {}) { PackCard(pack, work, canDownload = true, {}, {}, {}) }
+        StartScreen(LocationAccess.GRANTED, {}, {}, {}) { PackCard(pack, work, canDownload = true, {}, {}, {}) }
 
     @Test
     fun live() = capture("live_good") { Live(DriveSnapshot(63, null, GpsQuality.GOOD, null, null, GeoPosition(-1.27, 36.8, 0.0))) }

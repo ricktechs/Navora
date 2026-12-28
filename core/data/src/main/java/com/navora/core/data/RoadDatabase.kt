@@ -111,6 +111,16 @@ data class ZoneEntity(
     val verification: VerificationStatus,
 )
 
+/** One segment as [com.navora.core.domain.RoadLink] needs it. */
+class RoadLinkRow(
+    val id: Long,
+    val startJunction: Long,
+    val endJunction: Long,
+    val lengthMetres: Int,
+    val roadClass: String,
+    val traffic: TravelDirection,
+)
+
 @Dao
 abstract class RoadDao {
     @Query("SELECT * FROM source")
@@ -118,6 +128,19 @@ abstract class RoadDao {
 
     @Query("SELECT * FROM road WHERE id IN (:ids)")
     abstract suspend fun roads(ids: Collection<Long>): List<RoadEntity>
+
+    @Query("SELECT * FROM road_segment WHERE id IN (:ids)")
+    abstract suspend fun segments(ids: Collection<Long>): List<RoadSegmentEntity>
+
+    /** Every segment of these classes in the whole pack, without shapes. */
+    @Query(
+        """SELECT s.id, s.startJunction, s.endJunction, s.lengthMetres, r.roadClass, r.traffic
+           FROM road_segment s JOIN road r ON r.id = s.roadId WHERE r.roadClass IN (:classes)""",
+    )
+    abstract suspend fun links(classes: Collection<String>): List<RoadLinkRow>
+
+    @Query("SELECT * FROM limit_record WHERE segmentId IN (:segmentIds)")
+    abstract suspend fun limitRecords(segmentIds: Collection<Long>): List<LimitRecordEntity>
 
     @Query("SELECT * FROM limit_record WHERE segmentId = :segmentId")
     abstract suspend fun limitRecords(segmentId: Long): List<LimitRecordEntity>

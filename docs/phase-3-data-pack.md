@@ -75,7 +75,7 @@ tools/serve-pack.sh OUTPUT_FOLDER
 Without a folder the script uses `tools/datapack/build/pack`, which a Gradle clean deletes. This simple server
 cannot resume, so an interrupted file starts again.
 
-Until the pack is installed, debug builds use a small bundled map of central Nairobi. The simulated drive stays
+Until the pack is installed, debug builds use a small bundled map of central Nairobi. The drive in the screen examples stays
 inside it, but a real drive may not. Outside the installed map the screen says that the place is not covered.
 
 The same property moves the pack to another HTTPS host. One that supports range requests lets downloads resume.

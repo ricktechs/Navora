@@ -53,6 +53,30 @@ the matcher, a wrong name showed 1 to 8% of the time and a wrong limit up to 2.2
 
 "Right" means it agrees with the pack. It does not mean the sign on the road says so.
 
+## Simulated trips in the app
+
+**Simulate a trip** on the start screen drives a made-up car between two of 302 Kenyan towns, such as Nyeri to
+Nairobi. It needs the Kenya pack. The way is the quickest one by main roads. The made-up GPS goes through the same
+speed tracking, road matching and look-ahead as a real drive, so this also shows how the app behaves on that road.
+
+- **Dynamic speed** is about the known limit, or an invented usual speed for that kind of road, varying a little. It
+  drops to about 50 km/h where junctions are close together, as in towns, and in bends.
+- **Custom speed** holds 20 to 160 km/h whatever the limit is, and slows only for bends a car could not take.
+- **Speed** at the top of the driving screen changes either one during the trip, and the playback: 1, 5 or 20 times
+  real time.
+- At the end the app compares what it showed with the road the car was really on.
+
+The same trip on a computer, for 80 km/h besides the dynamic speed:
+
+```
+tools/datapack/build/install/datapack/bin/datapack check-trip roads.db app/src/main/assets/sim/places.csv Nyeri Nairobi 80
+```
+
+Nyeri to Nairobi is 153 km. Only 37 to 42% of the driving time is on roads whose limit is in the data. There the right
+limit showed 97.5 to 99.7% of the time, and a wrong one was on screen for at most 0.08% of the trip, even with poor GPS.
+
+The route finder is for tests only. It knows no turn restrictions, closures or traffic, and must not be used to navigate.
+
 ## Known limits
 
 - **Stacked roads.** The Nairobi Expressway runs above Uhuru Highway and Mombasa Road with different limits. GPS

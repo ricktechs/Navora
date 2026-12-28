@@ -8,19 +8,23 @@ import com.navora.app.map.MapInstall
 import com.navora.app.map.installBundledMap
 import com.navora.app.map.openMap
 import com.navora.app.sim.Scenario
+import com.navora.app.sim.Place
 import com.navora.app.sim.SimulatedDrive
+import com.navora.app.sim.TripPhase
+import com.navora.app.sim.TripPlan
+import com.navora.app.sim.TripSimulator
 import com.navora.core.data.PackInstaller
 import com.navora.core.data.PackManifest
 import com.navora.core.domain.DriveSnapshot
-import com.navora.core.domain.GpsQuality
 import com.navora.core.domain.Motion
-import com.navora.core.domain.RoadView
+import com.navora.core.domain.RoadSource
+import com.navora.core.domain.RouteSource
+import com.navora.core.domain.snapshotOf
 import com.navora.core.platform.Drive
 import com.navora.core.platform.DriveSession
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
-import kotlin.math.roundToInt
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -50,28 +54,21 @@ data class DriveUiState(
     val options: DriveOptions,
     /** The real drive in progress, if any. */
     val drive: Drive? = null,
+    /** The simulated trip being set up, driven or looked back on, if any. */
+    val trip: TripPhase? = null,
 )
 
 private val Waiting = Drive(Motion.Searching, recording = false).toSnapshot()
 
-/** The road and its limit are withdrawn while GPS is weak or lost, as the car may have turned off since. */
-internal fun Drive.toSnapshot(): DriveSnapshot {
-    val sure = road.takeIf { motion.gps == GpsQuality.GOOD } ?: RoadView.Unknown
-    return DriveSnapshot(
-        speedKmh = motion.speedMps?.let { (it * 3.6).roundToInt() },
-        limit = sure.limit,
-        gps = motion.gps,
-        roadName = sure.name,
-        nextAlert = sure.next,
-        position = motion.position,
-    )
-}
+internal fun Drive.toSnapshot(): DriveSnapshot = snapshotOf(motion, road)
 
 @HiltViewModel
 class DriveViewModel @Inject constructor(
     @ApplicationContext context: Context,
     session: DriveSession,
     private val packs: PackInstaller,
+    roads: RoadSource,
+    routes: RouteSource,
 ) : ViewModel() {
     val packWork = packs.work
     val installedPack = packs.installed.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -84,6 +81,19 @@ class DriveViewModel @Inject constructor(
     fun checkForPack() = packs.check(BuildConfig.PACK_URL)
     fun downloadPack(manifest: PackManifest) = packs.download(BuildConfig.PACK_URL, manifest)
     fun cancelPack() = packs.cancel()
+
+    val places: List<Place> by lazy {
+        context.assets.open("sim/places.csv").bufferedReader().use { Place.parse(it.readText()) }
+    }
+
+    /** Lives here and not in the screen, so that turning the phone or leaving the app does not restart a long trip. */
+    private val trips = TripSimulator(viewModelScope, roads, routes)
+
+    fun planTrip() = trips.plan(places)
+    fun changeTrip(change: (TripPlan) -> TripPlan) = trips.change(change)
+    fun startTrip() = trips.start()
+    fun endTrip() = trips.end()
+    fun closeTrip() = trips.close()
 
     private val simulated by lazy {
         val csv = context.assets.open("sim/thika_road_outbound.csv").bufferedReader().use { it.readText() }
@@ -102,8 +112,8 @@ class DriveViewModel @Inject constructor(
         }
 
     /** A real drive always wins, so invented data can never cover it. */
-    val state: StateFlow<DriveUiState> = combine(session.drive, simulation, options) { drive, simulation, options ->
-        DriveUiState(drive?.toSnapshot() ?: simulation ?: Waiting, options, drive)
+    val state: StateFlow<DriveUiState> = combine(session.drive, simulation, options, trips.phase) { drive, simulation, options, trip ->
+        DriveUiState(drive?.toSnapshot() ?: (trip as? TripPhase.Driving)?.snapshot ?: simulation ?: Waiting, options, drive, trip)
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DriveUiState(Waiting, DriveOptions()))
 

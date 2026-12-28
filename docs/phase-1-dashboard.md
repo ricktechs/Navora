@@ -1,6 +1,6 @@
 # Phase 1: design system and driving screen
 
-Tap **Try a simulated drive** to see it on invented data, which a strip at the top always points out. Tap the
+Tap **See screen examples** to see it on invented data, which a strip at the top always points out. Tap the
 strip to pick a state or switch between night and day. [Phase 2](phase-2-gps.md) added real GPS.
 
 ## Rules the screen follows

@@ -29,12 +29,10 @@ import org.maplibre.android.maps.Style
 private const val FOLLOW_ZOOM = 15.5
 private const val FOLLOW_TILT = 40.0
 
-/** Matches the one-second gap between positions, so the map glides instead of stepping. */
-private const val FOLLOW_MILLIS = 1000
-
 /**
  * Follows [position], heading up, using only local tiles, style and fonts. The position is held at
  * [verticalBias] (0 is the centre, 1 the bottom). Touch gestures are off while driving.
+ * [glideMillis] matches the gap between positions, so the map glides instead of stepping.
  */
 @Composable
 fun OfflineMap(
@@ -43,6 +41,7 @@ fun OfflineMap(
     position: GeoPosition,
     verticalBias: Float,
     modifier: Modifier = Modifier,
+    glideMillis: Int = 1000,
     onRendered: (MapLibreMap) -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -87,7 +86,7 @@ fun OfflineMap(
                 .padding(0.0, (height * verticalBias).toDouble(), 0.0, 0.0)
                 .build(),
         )
-        if (placed) ready.easeCamera(camera, FOLLOW_MILLIS, false) else ready.moveCamera(camera)
+        if (placed) ready.easeCamera(camera, glideMillis, false) else ready.moveCamera(camera)
         placed = true
     }
 

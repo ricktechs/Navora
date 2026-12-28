@@ -25,7 +25,7 @@ class ModeSwitchTest {
     @Test
     fun mapFillsTheScreenAfterReturningFromTheDashboard() {
         SystemClock.sleep(2_000)
-        click("Try a simulated drive")
+        click("See screen examples")
         SystemClock.sleep(4_000)
         assertTrue("Map is black at launch", middleOfScreenIsDrawn())
         repeat(2) {

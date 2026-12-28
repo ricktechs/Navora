@@ -10,18 +10,23 @@ import java.util.zip.GZIPOutputStream
 import kotlin.system.exitProcess
 
 private const val USAGE = """Usage: datapack OSM_FILE.osm.pbf MAP_FILE.pmtiles OUTPUT_FOLDER
-       datapack check-matching ROADS_DB [TRIPS [SEED]]"""
+       datapack check-matching ROADS_DB [TRIPS [SEED]]
+       datapack check-trip ROADS_DB PLACES_CSV FROM TO [KMH...]"""
 
 /** Raise this when the pack's contents change without newer source data. */
 private const val REVISION = 1
 
 /**
  * Builds a pack from an OpenStreetMap extract and a map cut from the same data (docs/phase-3-data-pack.md),
- * or tries the road matcher on a pack's `roads.db` (docs/phase-4-road-matching.md).
+ * or tries the road matcher and simulated trips on a pack's `roads.db` (docs/phase-4-road-matching.md).
  */
 fun main(args: Array<String>) {
     if (args.size in 2..4 && args[0] == "check-matching") {
         print(checkMatching(File(args[1]), args.getOrNull(2)?.toInt() ?: 200, args.getOrNull(3)?.toInt() ?: 1))
+        return
+    }
+    if (args.size >= 5 && args[0] == "check-trip") {
+        print(checkTrip(File(args[1]), File(args[2]), args[3], args[4], listOf(null) + args.drop(5).map(String::toInt)))
         return
     }
     if (args.size != 3) {

@@ -6,8 +6,10 @@ import androidx.room.Room
 import com.navora.core.domain.GeoPoint
 import com.navora.core.domain.LocationFix
 import com.navora.core.domain.RoadFollower
-import com.navora.core.domain.RoadView
+import com.navora.core.domain.Reception
 import com.navora.core.domain.RoadShape
+import com.navora.core.domain.RoadView
+import com.navora.core.domain.SimulatedTrip
 import com.navora.core.domain.SpeedLimit
 import com.navora.core.domain.TravelDirection
 import com.navora.core.domain.VehicleType
@@ -23,6 +25,7 @@ import java.net.InetAddress
 import java.net.ServerSocket
 import java.util.Collections
 import kotlin.concurrent.thread
+import kotlin.random.Random
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -146,6 +149,24 @@ class PackInstallerTest {
         publish(snapshotDay = 2, limit = "50")
         install()
         assertEquals(50, views()[6].limit?.kmh)
+    }
+
+    @Test
+    fun `a trip can be simulated over the installed roads`() = runBlocking {
+        val source = PackRoadSource(context, installer)
+        val (from, to) = GeoPoint(-1.270, 36.835) to GeoPoint(-1.272, 36.837)
+        assertNull(source.route(from, to))
+        install()
+        val route = checkNotNull(source.route(from, to))
+        assertEquals(2, route.courses.size)
+        assertEquals(TravelDirection.BACKWARD, checkNotNull(source.route(to, from)).courses.first().direction)
+        // Nowhere near any road.
+        assertNull(source.route(from, GeoPoint(-2.0, 37.0)))
+
+        val trip = SimulatedTrip(route, source, Reception.OPEN, Random(1))
+        val shown = buildList { while (!trip.arrived) add(trip.second()) }
+        assertTrue(shown.any { it.roadName == "Test Road" && it.limit?.kmh == 80 })
+        assertEquals(0, trip.score.limitWrong)
     }
 
     @Test

@@ -31,7 +31,7 @@ Phases 0 to 5 make a usable advisory app. Stop for review after each phase, espe
   [Phase 4](docs/phase-4-road-matching.md),
   [coverage](docs/coverage-kenya.md), [sources and licences](docs/source-and-licence-register.md).
 
-All 131 tests pass (126 on the computer, 5 on an emulator), and the full Kenya pack was downloaded, installed
+All 153 tests pass (148 on the computer, 5 on an emulator), and the full Kenya pack was downloaded, installed
 and used in airplane mode on an emulator. No real drive has been made yet.
 
 ## Open decisions
@@ -111,6 +111,7 @@ Done when every limit shows its source and conflicts are preserved.
 - [x] Tell parallel roads and opposite carriageways apart
 - [x] Avoid flickering between roads or limits
 - [x] Look ahead along the likely road (uncertain at junctions, as there is no chosen route)
+- [x] Simulated trips between Kenyan towns in the app, at a dynamic or custom speed, with a score at the end
 - [ ] Check matching on recorded real drives, and limits against road signs
 
 Done when test trips match correctly and low confidence shows "unknown".

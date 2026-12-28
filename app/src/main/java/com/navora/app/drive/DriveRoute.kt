@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -58,6 +59,7 @@ import com.navora.app.map.MapInstall
 import com.navora.app.map.MapPalette
 import com.navora.app.map.OfflineMap
 import com.navora.app.sim.Scenario
+import com.navora.app.sim.TripPhase
 import com.navora.core.data.PackWork
 import com.navora.core.designsystem.LocalNavoraColors
 import com.navora.core.designsystem.NavoraIcons
@@ -75,12 +77,31 @@ fun DriveRoute(viewModel: DriveViewModel) {
     val context = LocalContext.current
     var choosing by remember { mutableStateOf(false) }
     val driving = state.drive != null
+    val trip = state.trip.takeIf { !driving }
 
     NavoraTheme(night = state.options.night) {
-        if (!driving && !state.options.simulating) {
+        when (trip) {
+            is TripPhase.Planning -> {
+                val installed by viewModel.installedPack.collectAsStateWithLifecycle()
+                BackHandler(onBack = viewModel::closeTrip)
+                TripSetupScreen(
+                    trip, viewModel.places, hasRoads = installed != null,
+                    viewModel::changeTrip, viewModel::startTrip, viewModel::closeTrip,
+                )
+                return@NavoraTheme
+            }
+            is TripPhase.Finished -> {
+                BackHandler(onBack = viewModel::closeTrip)
+                TripResultScreen(trip, onAgain = viewModel::planTrip, onClose = viewModel::closeTrip)
+                return@NavoraTheme
+            }
+            is TripPhase.Driving, null -> Unit
+        }
+        if (!driving && trip == null && !state.options.simulating) {
             StartRoute(
                 onReady = { DriveService.start(context, state.options.record) },
-                onSimulate = { viewModel.update { it.copy(simulating = true) } },
+                onSimulate = viewModel::planTrip,
+                onExamples = { viewModel.update { it.copy(simulating = true) } },
             ) {
                 val installed by viewModel.installedPack.collectAsStateWithLifecycle()
                 val work by viewModel.packWork.collectAsStateWithLifecycle()
@@ -110,19 +131,27 @@ fun DriveRoute(viewModel: DriveViewModel) {
                 val drive = state.drive
                 if (drive != null) {
                     LiveStrip(drive.recording, onOptions = { choosing = true }, onEnd = { DriveService.end(context) })
+                } else if (trip is TripPhase.Driving) {
+                    TripStrip(trip) { choosing = true }
                 } else {
                     SimulationStrip(stringResource(state.options.scenario.label)) { choosing = true }
                 }
             },
             map = map,
         )
-        if (choosing) OptionsSheet(state.options, simulated = !driving, viewModel::update) { choosing = false }
+        if (choosing) {
+            if (trip is TripPhase.Driving) {
+                TripSheet(trip, state.options, viewModel::update, viewModel::changeTrip, viewModel::endTrip) { choosing = false }
+            } else {
+                OptionsSheet(state.options, simulated = !driving, viewModel::update) { choosing = false }
+            }
+        }
     }
 }
 
 /** Asks for location when needed, then starts the drive. */
 @Composable
-private fun StartRoute(onReady: () -> Unit, onSimulate: () -> Unit, footer: @Composable () -> Unit) {
+private fun StartRoute(onReady: () -> Unit, onSimulate: () -> Unit, onExamples: () -> Unit, footer: @Composable () -> Unit) {
     val context = LocalContext.current
     val activity = LocalActivity.current
     var granted by remember { mutableStateOf(DriveService.canTrack(context)) }
@@ -156,6 +185,7 @@ private fun StartRoute(onReady: () -> Unit, onSimulate: () -> Unit, footer: @Com
             }
         },
         onSimulate = onSimulate,
+        onExamples = onExamples,
         footer = footer,
     )
 }
@@ -209,6 +239,7 @@ private fun DriveMap(state: DriveUiState, install: MapInstall, modifier: Modifie
                     position,
                     CAR_VERTICAL_BIAS,
                     Modifier.fillMaxSize(),
+                    glideMillis = (state.trip as? TripPhase.Driving)?.stepMillis ?: 1000,
                 )
                 Box(
                     Modifier

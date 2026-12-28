@@ -1,5 +1,7 @@
 package com.navora.core.domain
 
+import kotlin.math.roundToInt
+
 data class GeoPosition(val latitude: Double, val longitude: Double, val bearingDegrees: Double)
 
 enum class GpsQuality {
@@ -35,6 +37,19 @@ data class DriveSnapshot(
     val nextAlert: UpcomingAlert?,
     val position: GeoPosition?,
 )
+
+/** The road and its limit are withdrawn while GPS is weak or lost, as the car may have turned off since. */
+fun snapshotOf(motion: Motion, road: RoadView): DriveSnapshot {
+    val sure = road.takeIf { motion.gps == GpsQuality.GOOD } ?: RoadView.Unknown
+    return DriveSnapshot(
+        speedKmh = motion.speedMps?.let { (it * 3.6).roundToInt() },
+        limit = sure.limit,
+        gps = motion.gps,
+        roadName = sure.name,
+        nextAlert = sure.next,
+        position = motion.position,
+    )
+}
 
 /** Rounds a distance so the display changes in calm steps instead of on every GPS update. */
 fun roundForDisplay(metres: Int): Int {

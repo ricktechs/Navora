@@ -4,29 +4,29 @@ import com.navora.core.domain.Course
 import com.navora.core.domain.GeoPoint
 import com.navora.core.domain.LimitRecord
 import com.navora.core.domain.LocationFix
+import com.navora.core.domain.ROUTE_CLASSES
+import com.navora.core.domain.Reception
 import com.navora.core.domain.RoadGrid
 import com.navora.core.domain.RoadInfo
+import com.navora.core.domain.RoadLink
 import com.navora.core.domain.RoadMap
 import com.navora.core.domain.RoadMatcher
 import com.navora.core.domain.RoadPiece
 import com.navora.core.domain.RoadShape
+import com.navora.core.domain.SimulatedGps
 import com.navora.core.domain.SpeedLimit
 import com.navora.core.domain.TravelDirection
+import com.navora.core.domain.TripRoute
 import com.navora.core.domain.VehicleType
 import com.navora.core.domain.VerificationStatus
+import com.navora.core.domain.findRoute
 import com.navora.core.domain.resolveLimit
 import java.io.File
 import java.sql.Connection
 import java.sql.DriverManager
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
-import kotlin.math.cos
-import kotlin.math.exp
-import kotlin.math.hypot
-import kotlin.math.ln
 import kotlin.math.max
-import kotlin.math.sin
-import kotlin.math.sqrt
 import kotlin.random.Random
 
 /** Reads a finished pack the way the app does. */
@@ -46,7 +46,10 @@ class PackRoads(file: File) : AutoCloseable {
 
     private fun load(place: GeoPoint): List<RoadPiece> {
         val where = RoadGrid.rangesAround(place.latitude, place.longitude).joinToString(" OR ") { "`key` BETWEEN ${it.first} AND ${it.last}" }
-        val ids = "SELECT `key` & ${RoadGrid.MAX_SEGMENT_ID} FROM road_cell WHERE $where"
+        return load("SELECT `key` & ${RoadGrid.MAX_SEGMENT_ID} FROM road_cell WHERE $where")
+    }
+
+    private fun load(ids: String): List<RoadPiece> {
         val limits = rows("SELECT segmentId, sourceId, direction, vehicle, kmh, verification FROM limit_record WHERE segmentId IN ($ids)") {
             it.getLong(1) to LimitRecord(
                 it.getString(2), TravelDirection.valueOf(it.getString(3)), VehicleType.valueOf(it.getString(4)),
@@ -65,6 +68,23 @@ class PackRoads(file: File) : AutoCloseable {
         }
     }
 
+    /** The same choice of route as the app's `PackRoadSource`. */
+    fun route(from: GeoPoint, to: GeoPoint): TripRoute? {
+        val classes = ROUTE_CLASSES.joinToString { "'$it'" }
+        val links = rows(
+            """SELECT s.id, s.startJunction, s.endJunction, s.lengthMetres, r.roadClass, r.traffic
+               FROM road_segment s JOIN road r ON r.id = s.roadId WHERE r.roadClass IN ($classes)""",
+        ) { RoadLink(it.getLong(1), it.getLong(2), it.getLong(3), it.getInt(4), it.getString(5), TravelDirection.valueOf(it.getString(6))) }
+        fun near(place: GeoPoint) = buildMap {
+            load(place).filter { it.road.roadClass in ROUTE_CLASSES }.forEach {
+                put(it.startJunction, RoadShape.lengthMetres(listOf(place, it.line.first())) / 2.0)
+                put(it.endJunction, RoadShape.lengthMetres(listOf(place, it.line.last())) / 2.0)
+            }
+        }
+        val courses = findRoute(links, near(from), near(to)) ?: return null
+        return TripRoute(RoadMap(load(courses.map { it.pieceId }.distinct().joinToString())), courses)
+    }
+
     /** Points on roads to start trips from. */
     fun starts(classes: List<String>, onlyWithLimit: Boolean, count: Int, random: Random): List<GeoPoint> {
         val limited = if (onlyWithLimit) "AND s.id IN (SELECT segmentId FROM limit_record WHERE kmh IS NOT NULL)" else ""
@@ -80,13 +100,6 @@ class PackRoads(file: File) : AutoCloseable {
     }
 
     override fun close() = db.close()
-}
-
-/** How bad the made-up GPS is. [drift] is a slow error in metres that lasts for about half a minute. */
-enum class Reception(val drift: Double, val jitter: Double, val headingError: Double) {
-    OPEN(2.5, 1.0, 2.0),
-    CITY(6.0, 2.0, 5.0),
-    POOR(12.0, 4.0, 10.0),
 }
 
 class TrueFix(val fix: LocationFix, val course: Course, val road: RoadInfo, val limit: SpeedLimit?)
@@ -235,11 +248,7 @@ fun makeTrip(roads: PackRoads, start: GeoPoint, reception: Reception, seconds: I
     var along = 0.0
     var speed = 5.0
     var stopped = 0
-    fun gauss() = sqrt(-2 * ln(1 - random.nextDouble())) * cos(2 * Math.PI * random.nextDouble())
-    var driftEast = gauss() * reception.drift
-    var driftNorth = gauss() * reception.drift
-    val keep = exp(-1.0 / 30)
-    val fresh = sqrt(1 - keep * keep) * reception.drift
+    val gps = SimulatedGps(reception, random)
     val trip = ArrayList<TrueFix>()
     repeat(seconds) { second ->
         val piece = map.piece(course)
@@ -263,22 +272,7 @@ fun makeTrip(roads: PackRoads, start: GeoPoint, reception: Reception, seconds: I
         }
         val (point, bearing) = map.placeOn(course, along)
         val here = map.piece(course)
-        val radians = Math.toRadians(bearing)
-        val offset = if (here.road.traffic == TravelDirection.BOTH) 2.5 else random.nextDouble(-0.2, 0.2)
-        driftEast = driftEast * keep + gauss() * fresh
-        driftNorth = driftNorth * keep + gauss() * fresh
-        val east = -cos(radians) * offset + driftEast + gauss() * reception.jitter
-        val north = sin(radians) * offset + driftNorth + gauss() * reception.jitter
-        val fix = LocationFix(
-            elapsedMillis = 1_000L * (second + 1),
-            latitude = point.latitude + north / 111_320,
-            longitude = point.longitude + east / (111_320 * cos(Math.toRadians(point.latitude))),
-            // Receivers misjudge their own error, so this is only loosely tied to it.
-            accuracyMetres = (hypot(reception.drift, reception.jitter) * random.nextDouble(0.8, 1.8)).toFloat().coerceAtLeast(3f),
-            speedMps = max(0.0, speed + gauss() * 0.3).toFloat(),
-            speedAccuracyMps = 0.5f,
-            bearingDegrees = if (speed < 0.5) null else ((bearing + gauss() * (reception.headingError + 5 / max(speed, 1.0)) + 360) % 360).toFloat(),
-        )
+        val fix = gps.read(1_000L * (second + 1), point, bearing, speed, here.road.traffic == TravelDirection.BOTH)
         trip += TrueFix(fix, course, here.road, resolveLimit(here.limits, course.direction, VehicleType.CAR))
         val next = roads.around(point)
         if (next !== map) {
