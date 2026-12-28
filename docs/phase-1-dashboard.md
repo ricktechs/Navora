@@ -15,7 +15,7 @@ strip to pick a state or switch between night and day. [Phase 2](phase-2-gps.md)
 - Driving text grows up to 1.3 times with the phone's text setting. Beyond that it would push the speed
   and limit off small screens. Those digits are sized by the layout instead.
 - Screens under 640 dp tall drop the small map in Dashboard mode so the gauge stays large.
-- The map ignores touch while driving. The voice button only remembers its state until Phase 5.
+- The map ignores touch while driving. The voice button turns spoken alerts on and off ([Phase 5](phase-5-alerts-and-voice.md)).
 
 ## Screenshots
 

@@ -1,6 +1,7 @@
 package com.navora.core.platform
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
@@ -43,18 +44,22 @@ class DriveService : Service() {
     @Inject internal lateinit var source: LocationSource
     @Inject lateinit var session: DriveSession
     @Inject lateinit var roads: RoadSource
+    @Inject lateinit var alerts: DriveAlerts
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var tracking: Job? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    /** Lint cannot see that [canTrack] checks the permission. */
+    @SuppressLint("MissingPermission")
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_START && canTrack(this)) {
             showNotification()
             if (tracking == null) {
                 val record = intent.getBooleanExtra(EXTRA_RECORD, false)
                 session.start()
+                alerts.start()
                 // Followed separately, so that loading roads never holds up the speed.
                 val fixes = Channel<LocationFix>(Channel.UNLIMITED)
                 scope.launch { follow(fixes) }
@@ -69,6 +74,7 @@ class DriveService : Service() {
 
     override fun onDestroy() {
         scope.cancel()
+        alerts.end()
         session.end()
         super.onDestroy()
     }
@@ -102,6 +108,7 @@ class DriveService : Service() {
                 val motion = tracker.at(SystemClock.elapsedRealtime())
                 val recording = recorder != null
                 session.update { it.copy(motion = motion, recording = recording) }
+                if (event == null) alerts.onSecond(SystemClock.elapsedRealtime(), motion, session.drive.value?.road ?: RoadView.Unknown)
             }
         } finally {
             runCatching { recorder?.close() }

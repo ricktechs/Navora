@@ -41,7 +41,9 @@ class PackRoadSource @Inject constructor(
         val segments = dao.segmentsAround(latitude, longitude)
         val roads = dao.roadsAround(latitude, longitude)
         val limits = dao.limitRecordsAround(latitude, longitude)
-        withContext(Dispatchers.Default) { assemble(segments, roads, limits) }
+        // Two hundredths of a degree reach past the neighbouring squares of the grid.
+        val cameras = dao.cameras(latitude - 0.02, longitude - 0.02, latitude + 0.02, longitude + 0.02)
+        withContext(Dispatchers.Default) { assemble(segments, roads, limits, cameras) }
     }
 
     override suspend fun route(from: GeoPoint, to: GeoPoint): TripRoute? = lock.withLock {
@@ -84,7 +86,12 @@ class PackRoadSource @Inject constructor(
         return database
     }
 
-    private fun assemble(segments: List<RoadSegmentEntity>, roads: List<RoadEntity>, limits: List<LimitRecordEntity>): RoadMap {
+    private fun assemble(
+        segments: List<RoadSegmentEntity>,
+        roads: List<RoadEntity>,
+        limits: List<LimitRecordEntity>,
+        cameras: List<CameraEntity> = emptyList(),
+    ): RoadMap {
         val roadById = roads.associate { it.id to RoadInfo(it.id, it.name, it.ref, it.roadClass, it.traffic) }
         val limitsBySegment = limits.groupBy({ it.segmentId }, { it.toDomain() })
         return RoadMap(
@@ -94,6 +101,7 @@ class PackRoadSource @Inject constructor(
                     RoadShape.decode(it.shape), limitsBySegment[it.id].orEmpty(),
                 )
             },
+            cameras.map { it.toDomain() },
         )
     }
 

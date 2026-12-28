@@ -49,7 +49,7 @@ data class Course(val pieceId: Long, val direction: TravelDirection) {
 }
 
 /** The roads around one place, laid out flat in metres so that distances are cheap to work out. */
-class RoadMap(val pieces: List<RoadPiece>) {
+class RoadMap(val pieces: List<RoadPiece>, val cameras: List<SpeedCamera> = emptyList()) {
     /** The nearest point of a road to some place. [along] is measured in the direction of travel. */
     class Spot(val course: Course, val along: Double, val distance: Double, val bearing: Double)
 
@@ -86,6 +86,11 @@ class RoadMap(val pieces: List<RoadPiece>) {
             }
         }
     }
+
+    private val cameraSpots: Map<Course, List<CameraSpot>> by lazy { cameras.flatMap { placeCamera(it, this) }.groupBy { it.course } }
+
+    /** Cameras that may watch traffic on [course]. */
+    fun camerasOn(course: Course): List<CameraSpot> = cameraSpots[course].orEmpty()
 
     operator fun contains(course: Course) = course.pieceId in laid
     fun piece(course: Course): RoadPiece = laid.getValue(course.pieceId).piece

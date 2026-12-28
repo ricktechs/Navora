@@ -117,7 +117,11 @@ class SimulatedTrip(private val route: TripRoute, roads: RoadSource, reception: 
     private val gps = SimulatedGps(reception, random)
     private val tracker = DriveTracker()
     private val follower = RoadFollower(roads)
-    private var view = RoadView.Unknown
+    /** What the app makes of the road, and of the car's movement, at the moment. */
+    var road = RoadView.Unknown
+        private set
+    var motion = Motion.Searching
+        private set
 
     /** See [SimulatedCar.customKmh]. */
     var customKmh by car::customKmh
@@ -137,8 +141,9 @@ class SimulatedTrip(private val route: TripRoute, roads: RoadSource, reception: 
         val course = car.course()
         val piece = route.map.piece(course)
         val fix = gps.read(seconds * 1_000L, place, bearing, car.speedMps, piece.road.traffic == TravelDirection.BOTH)
-        if (tracker.onFix(fix)) view = follower.onFix(fix)
-        val shown = snapshotOf(tracker.at(fix.elapsedMillis), view)
+        if (tracker.onFix(fix)) road = follower.onFix(fix)
+        motion = tracker.at(fix.elapsedMillis)
+        val shown = snapshotOf(motion, road)
         if (car.speedMps >= MOVING_MPS) {
             score = score.plus(piece.road.label, resolveLimit(piece.limits, course.direction, VehicleType.CAR), shown)
         }

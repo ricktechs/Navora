@@ -14,6 +14,7 @@ import com.navora.core.domain.RoadMatcher
 import com.navora.core.domain.RoadPiece
 import com.navora.core.domain.RoadShape
 import com.navora.core.domain.SimulatedGps
+import com.navora.core.domain.SpeedCamera
 import com.navora.core.domain.SpeedLimit
 import com.navora.core.domain.TravelDirection
 import com.navora.core.domain.TripRoute
@@ -34,11 +35,17 @@ class PackRoads(file: File) : AutoCloseable {
     private val db: Connection = DriverManager.getConnection("jdbc:sqlite:$file")
     private var square: Pair<Int, Int>? = null
     private lateinit var map: RoadMap
+    private val cameras by lazy {
+        rows("SELECT id, latitude, longitude, directionDegrees, limitKmh, verification FROM camera") {
+            fun number(column: Int) = it.getInt(column).takeIf { _ -> !it.wasNull() }
+            SpeedCamera(it.getLong(1), GeoPoint(it.getDouble(2), it.getDouble(3)), number(4), number(5), VerificationStatus.valueOf(it.getString(6)))
+        }
+    }
 
     fun around(place: GeoPoint): RoadMap {
         val here = RoadGrid.row(place.latitude) to RoadGrid.column(place.longitude)
         if (here != square) {
-            map = RoadMap(load(place))
+            map = RoadMap(load(place), cameras.filter { RoadGrid.isAround(place.latitude, place.longitude, it.place) })
             square = here
         }
         return map
@@ -95,6 +102,15 @@ class PackRoads(file: File) : AutoCloseable {
         return List(count) { RoadShape.decode(all[random.nextInt(all.size)]).first() }
     }
 
+    /** Points on one side of a dual carriageway. */
+    fun dualStarts(count: Int, random: Random): List<GeoPoint> {
+        val all = rows(
+            """SELECT s.shape FROM road_segment s JOIN road r ON r.id = s.roadId
+               WHERE r.roadClass IN ('motorway', 'trunk', 'primary') AND r.traffic != 'BOTH' AND s.lengthMetres > 200 ORDER BY s.id""",
+        ) { it.getBytes(1) }
+        return List(count) { RoadShape.decode(all[random.nextInt(all.size)]).first() }
+    }
+
     private fun <T> rows(sql: String, read: (java.sql.ResultSet) -> T): List<T> = db.createStatement().use { statement ->
         statement.executeQuery(sql).use { rows -> buildList { while (rows.next()) add(read(rows)) } }
     }
@@ -102,7 +118,7 @@ class PackRoads(file: File) : AutoCloseable {
     override fun close() = db.close()
 }
 
-class TrueFix(val fix: LocationFix, val course: Course, val road: RoadInfo, val limit: SpeedLimit?)
+class TrueFix(val fix: LocationFix, val course: Course, val road: RoadInfo, val limit: SpeedLimit?, val place: GeoPoint, val bearing: Double)
 
 private class Tally {
     var seconds = 0
@@ -273,7 +289,7 @@ fun makeTrip(roads: PackRoads, start: GeoPoint, reception: Reception, seconds: I
         val (point, bearing) = map.placeOn(course, along)
         val here = map.piece(course)
         val fix = gps.read(1_000L * (second + 1), point, bearing, speed, here.road.traffic == TravelDirection.BOTH)
-        trip += TrueFix(fix, course, here.road, resolveLimit(here.limits, course.direction, VehicleType.CAR))
+        trip += TrueFix(fix, course, here.road, resolveLimit(here.limits, course.direction, VehicleType.CAR), point, bearing)
         val next = roads.around(point)
         if (next !== map) {
             if (course !in next) return trip

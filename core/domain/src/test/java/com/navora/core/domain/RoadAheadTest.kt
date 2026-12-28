@@ -22,7 +22,7 @@ class RoadAheadTest {
         town.road("Side", 0 to 300, 300 to 300, roadClass = "residential")
         val ahead = town.from(a, 100.0)
         assertEquals(listOf(a, b), ahead.ids())
-        assertEquals(UpcomingAlert(AlertKind.LIMIT_CHANGE, 200, 50, confirmed = true), nextLimitChange(SpeedLimit(80, VerificationStatus.IMPORTED_OSM), ahead, 500.0))
+        assertEquals(UpcomingAlert(AlertKind.LIMIT_CHANGE, 200, 50, confirmed = true, key = "limit $b 50"), nextLimitChange(SpeedLimit(80, VerificationStatus.IMPORTED_OSM), ahead, 500.0))
         assertNull(nextLimitChange(SpeedLimit(80, VerificationStatus.IMPORTED_OSM), ahead, 150.0))
         assertNull(nextLimitChange(SpeedLimit(50, VerificationStatus.IMPORTED_OSM), ahead.take(1), 500.0))
     }

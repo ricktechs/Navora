@@ -26,6 +26,8 @@ data class UpcomingAlert(
     val limitKmh: Int?,
     /** False for reports and for events that may belong to another road or direction. */
     val confirmed: Boolean,
+    /** The same for as long as this is the same alert, so that it is said only once. */
+    val key: String = "",
 )
 
 /** Everything the driving screen knows at one moment. Null always means "not known". */

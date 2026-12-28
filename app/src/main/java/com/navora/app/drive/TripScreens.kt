@@ -27,6 +27,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -185,9 +186,10 @@ fun TripSheet(
     options: DriveOptions,
     onOptions: ((DriveOptions) -> DriveOptions) -> Unit,
     onChange: ((TripPlan) -> TripPlan) -> Unit,
+    onVoice: () -> Unit,
     onEnd: () -> Unit,
     onClose: () -> Unit,
-) = ModalBottomSheet(onDismissRequest = onClose) {
+) = ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
     Column(
         Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -200,6 +202,9 @@ fun TripSheet(
             { night -> onOptions { it.copy(night = night) } },
             Modifier.fillMaxWidth().padding(top = 8.dp),
         )
+        TextButton(onVoice, Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+            Text(stringResource(R.string.voice_title), style = MaterialTheme.typography.titleMedium)
+        }
         TextButton(
             {
                 onClose()
@@ -303,7 +308,7 @@ private fun PlaceRow(label: String, name: String, onClick: () -> Unit) {
 private fun PlaceSheet(title: String, places: List<Place>, onChoose: (Place) -> Unit, onClose: () -> Unit) {
     var search by rememberSaveable { mutableStateOf("") }
     val found = remember(search, places) { places.filter { search.plain() in it.name.plain() }.sortedBy { !it.name.plain().startsWith(search.plain()) } }
-    ModalBottomSheet(onDismissRequest = onClose) {
+    ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxHeight().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, style = MaterialTheme.typography.titleLarge)
             OutlinedTextField(

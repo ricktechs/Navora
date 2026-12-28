@@ -40,6 +40,7 @@ fun StartScreen(
     access: LocationAccess,
     onStart: () -> Unit,
     onSimulate: () -> Unit,
+    onVoice: () -> Unit,
     onExamples: () -> Unit,
     footer: @Composable () -> Unit = {},
 ) {
@@ -90,6 +91,9 @@ fun StartScreen(
                 Text(stringResource(R.string.trip_title), style = MaterialTheme.typography.titleMedium)
             }
             footer()
+            TextButton(onVoice, Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = MaterialTheme.shapes.medium) {
+                Text(stringResource(R.string.voice_title), style = MaterialTheme.typography.titleMedium)
+            }
             TextButton(onExamples, Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = MaterialTheme.shapes.medium) {
                 Text(stringResource(R.string.try_simulation), style = MaterialTheme.typography.bodyMedium)
             }

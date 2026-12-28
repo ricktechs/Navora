@@ -15,13 +15,21 @@ import com.navora.app.sim.TripPlan
 import com.navora.app.sim.TripSimulator
 import com.navora.core.data.PackInstaller
 import com.navora.core.data.PackManifest
+import com.navora.core.domain.AlertKind
+import com.navora.core.domain.Announcement
 import com.navora.core.domain.DriveSnapshot
 import com.navora.core.domain.Motion
 import com.navora.core.domain.RoadSource
 import com.navora.core.domain.RouteSource
+import com.navora.core.domain.UpcomingAlert
 import com.navora.core.domain.snapshotOf
+import com.navora.core.domain.words
 import com.navora.core.platform.Drive
+import com.navora.core.platform.DriveAlerts
 import com.navora.core.platform.DriveSession
+import com.navora.core.platform.Voice
+import com.navora.core.platform.VoicePreferences
+import com.navora.core.platform.VoiceSettings
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -42,7 +50,6 @@ enum class DriveMode { MAP, DASHBOARD }
 data class DriveOptions(
     val mode: DriveMode = DriveMode.MAP,
     val night: Boolean = true,
-    val voiceOn: Boolean = true,
     val simulating: Boolean = false,
     val scenario: Scenario = Scenario.DRIVE,
     /** Only offered in debug builds. Takes effect when the next drive starts. */
@@ -56,7 +63,10 @@ data class DriveUiState(
     val drive: Drive? = null,
     /** The simulated trip being set up, driven or looked back on, if any. */
     val trip: TripPhase? = null,
+    val voice: VoiceSettings = VoiceSettings(),
 )
+
+private val VoiceExample = Announcement.Ahead(UpcomingAlert(AlertKind.FIXED_CAMERA, 400, 80, confirmed = true))
 
 private val Waiting = Drive(Motion.Searching, recording = false).toSnapshot()
 
@@ -69,6 +79,9 @@ class DriveViewModel @Inject constructor(
     private val packs: PackInstaller,
     roads: RoadSource,
     routes: RouteSource,
+    alerts: DriveAlerts,
+    private val voice: Voice,
+    private val voicePreferences: VoicePreferences,
 ) : ViewModel() {
     val packWork = packs.work
     val installedPack = packs.installed.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -87,13 +100,29 @@ class DriveViewModel @Inject constructor(
     }
 
     /** Lives here and not in the screen, so that turning the phone or leaving the app does not restart a long trip. */
-    private val trips = TripSimulator(viewModelScope, roads, routes)
+    private val trips = TripSimulator(viewModelScope, roads, routes, alerts)
 
     fun planTrip() = trips.plan(places)
     fun changeTrip(change: (TripPlan) -> TripPlan) = trips.change(change)
     fun startTrip() = trips.start()
     fun endTrip() = trips.end()
     fun closeTrip() = trips.close()
+
+    /** What the phone can speak, or null while that is not known yet. */
+    val languages = voice.languages
+
+    fun openVoiceSettings() = voice.prepare()
+
+    fun closeVoiceSettings() {
+        if (state.value.drive == null && trips.phase.value !is TripPhase.Driving) voice.release()
+    }
+
+    fun changeVoice(change: (VoiceSettings) -> VoiceSettings) {
+        voicePreferences.update(change)
+        if (!voicePreferences.settings.value.on) voice.stop()
+    }
+
+    fun previewVoice() = voice.say(voicePreferences.settings.value.language, VoiceExample::words)
 
     private val simulated by lazy {
         val csv = context.assets.open("sim/thika_road_outbound.csv").bufferedReader().use { it.readText() }
@@ -112,8 +141,8 @@ class DriveViewModel @Inject constructor(
         }
 
     /** A real drive always wins, so invented data can never cover it. */
-    val state: StateFlow<DriveUiState> = combine(session.drive, simulation, options, trips.phase) { drive, simulation, options, trip ->
-        DriveUiState(drive?.toSnapshot() ?: (trip as? TripPhase.Driving)?.snapshot ?: simulation ?: Waiting, options, drive, trip)
+    val state: StateFlow<DriveUiState> = combine(session.drive, simulation, options, trips.phase, voicePreferences.settings) { drive, simulation, options, trip, voice ->
+        DriveUiState(drive?.toSnapshot() ?: (trip as? TripPhase.Driving)?.snapshot ?: simulation ?: Waiting, options, drive, trip, voice)
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DriveUiState(Waiting, DriveOptions()))
 

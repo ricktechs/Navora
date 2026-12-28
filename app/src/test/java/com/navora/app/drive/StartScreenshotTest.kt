@@ -3,12 +3,15 @@ package com.navora.app.drive
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.navora.app.sim.Place
 import com.navora.app.sim.TripPhase
@@ -25,7 +28,10 @@ import com.navora.core.domain.DriveSnapshot
 import com.navora.core.domain.GeoPosition
 import com.navora.core.domain.GpsQuality
 import com.navora.core.domain.Reception
+import com.navora.core.domain.SpeechLanguage
+import com.navora.core.domain.SpokenAlerts
 import com.navora.core.domain.TripScore
+import com.navora.core.platform.VoiceSettings
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -43,18 +49,18 @@ class StartScreenshotTest {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Test
-    fun ready() = capture("start_ready") { StartScreen(LocationAccess.GRANTED, {}, {}, {}) }
+    fun ready() = capture("start_ready") { StartScreen(LocationAccess.GRANTED, {}, {}, {}, {}) }
 
     @Test
-    fun permission() = capture("start_permission") { StartScreen(LocationAccess.NOT_ASKED, {}, {}, {}) }
+    fun permission() = capture("start_permission") { StartScreen(LocationAccess.NOT_ASKED, {}, {}, {}, {}) }
 
     @Test
     fun permissionLargeText() = capture("start_permission_small_text2.0", "w320dp-h640dp-xhdpi", textScale = 2f) {
-        StartScreen(LocationAccess.NOT_ASKED, {}, {}, {})
+        StartScreen(LocationAccess.NOT_ASKED, {}, {}, {}, {})
     }
 
     @Test
-    fun blockedDay() = capture("start_blocked_day", night = false) { StartScreen(LocationAccess.BLOCKED, {}, {}, {}) }
+    fun blockedDay() = capture("start_blocked_day", night = false) { StartScreen(LocationAccess.BLOCKED, {}, {}, {}, {}) }
 
     @Test
     fun packNone() = capture("pack_none") { Start(null, PackWork.Idle) }
@@ -70,7 +76,7 @@ class StartScreenshotTest {
 
     @Test
     fun packFailedFromComputer() = capture("pack_failed_from_computer") {
-        StartScreen(LocationAccess.GRANTED, {}, {}, {}) {
+        StartScreen(LocationAccess.GRANTED, {}, {}, {}, {}) {
             PackCard(null, PackWork.Failed(PackProblem.NO_CONNECTION), canDownload = true, {}, {}, {}, fromComputer = true)
         }
     }
@@ -102,6 +108,18 @@ class StartScreenshotTest {
     private fun Setup(phase: TripPhase.Planning) = TripSetupScreen(phase, listOf(nyeri, nairobi), hasRoads = true, {}, {}, {})
 
     @Test
+    fun voice() = capture("voice") { VoiceSettingsShown(VoiceSettings(), SpeechLanguage.entries.toSet()) }
+
+    @Test
+    fun voiceNoSwahili() = capture("voice_no_swahili_day", night = false) {
+        VoiceSettingsShown(VoiceSettings(language = SpeechLanguage.SWAHILI, alerts = SpokenAlerts(limitChanges = false)), setOf(SpeechLanguage.ENGLISH))
+    }
+
+    @Composable
+    private fun VoiceSettingsShown(settings: VoiceSettings, languages: Set<SpeechLanguage>) =
+        VoiceChoices(settings, languages, {}, {}, {}, Modifier.background(LocalNavoraColors.current.surface).padding(20.dp))
+
+    @Test
     fun tripResult() = capture("trip_result") {
         TripResultScreen(TripPhase.Finished(plan, true, 152_800.0, 6_320, TripScore(6_300, 5_900, 5_880, 0, 2_400, 2_391, 3)), {}, {})
     }
@@ -113,6 +131,7 @@ class StartScreenshotTest {
         DriveScreen(
             DriveUiState(snapshot, DriveOptions(), trip = trip),
             onChange = {},
+            onVoice = {},
             notice = { TripStrip(trip) {} },
             map = { Box(it.background(LocalNavoraColors.current.surfaceHigh)) },
         )
@@ -126,7 +145,7 @@ class StartScreenshotTest {
 
     @Composable
     private fun Start(pack: DataPack?, work: PackWork) =
-        StartScreen(LocationAccess.GRANTED, {}, {}, {}) { PackCard(pack, work, canDownload = true, {}, {}, {}) }
+        StartScreen(LocationAccess.GRANTED, {}, {}, {}, {}) { PackCard(pack, work, canDownload = true, {}, {}, {}) }
 
     @Test
     fun live() = capture("live_good") { Live(DriveSnapshot(63, null, GpsQuality.GOOD, null, null, GeoPosition(-1.27, 36.8, 0.0))) }
@@ -141,6 +160,7 @@ class StartScreenshotTest {
     private fun Live(snapshot: DriveSnapshot) = DriveScreen(
         DriveUiState(snapshot, DriveOptions()),
         onChange = {},
+        onVoice = {},
         notice = { LiveStrip(recording = false, onOptions = {}, onEnd = {}) },
         map = { Box(it.background(LocalNavoraColors.current.surfaceHigh)) },
     )

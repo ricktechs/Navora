@@ -1,5 +1,6 @@
 package com.navora.core.domain
 
+import kotlin.math.abs
 import kotlin.math.floor
 
 /**
@@ -25,6 +26,10 @@ object RoadGrid {
         val column = column(longitude)
         return (row(latitude) - 1..row(latitude) + 1).map { key(it, column - 1, 0)..key(it, column + 1, MAX_SEGMENT_ID) }
     }
+
+    /** Whether [other] lies in the square around a place or one of its eight neighbours. */
+    fun isAround(latitude: Double, longitude: Double, other: GeoPoint): Boolean =
+        abs(row(other.latitude) - row(latitude)) <= 1 && abs(column(other.longitude) - column(longitude)) <= 1
 
     /** Every square the box around a line touches. Segments are short, so few squares are included needlessly. */
     fun keysFor(line: List<GeoPoint>, segmentId: Long): List<Long> {

@@ -2,7 +2,7 @@
 
 Last updated: 28 December 2026
 
-**Now:** Phase 4 works on made-up trips. **Next:** record a real drive, check the matching against it, then Phase 5.
+**Now:** Phase 5 works on made-up trips and is ready for review. **Next:** a real drive, to check Phases 2, 4 and 5.
 
 | Phase | Status |
 |---|---|
@@ -11,7 +11,7 @@ Last updated: 28 December 2026
 | 2. GPS and driving session | Built, real drive and battery test remaining |
 | 3. Kenya data pack | Done, from OpenStreetMap |
 | 4. Road matching and speed limits | Built, real drive remaining |
-| 5. Alerts and voice | Not started |
+| 5. Alerts and voice | Built, review and real drive remaining |
 | 6. Explore, details, history, data status | Not started |
 | 7. Sync and community reports | Not started |
 | 8. Car experience | Not started |
@@ -21,16 +21,16 @@ Phases 0 to 5 make a usable advisory app. Stop for review after each phase, espe
 
 ## Picking up again
 
-- `main` holds Phases 0 to 4, and is public on [GitHub](https://github.com/ricktechs/Navora).
+- Phase 5 is on the branch `phase-5-alerts`. `main` holds Phases 0 to 4, and is public on [GitHub](https://github.com/ricktechs/Navora).
 - On a new phone, tap **Get the Kenya map** first. Without it, debug builds only have a map of central Nairobi.
 - Run the app and tap **Start drive**, or **Simulate a trip** to drive between two towns on made-up GPS. **See screen
   examples** and then the **SIMULATED** strip shows each state.
 - Details: [Phase 0](docs/phase-0-foundation.md), [Phase 1](docs/phase-1-dashboard.md),
   [Phase 2](docs/phase-2-gps.md), [Phase 3](docs/phase-3-data-pack.md),
-  [Phase 4](docs/phase-4-road-matching.md),
+  [Phase 4](docs/phase-4-road-matching.md), [Phase 5](docs/phase-5-alerts-and-voice.md),
   [coverage](docs/coverage-kenya.md), [sources and licences](docs/source-and-licence-register.md).
 
-All 153 tests pass (148 on the computer, 5 on an emulator), and the full Kenya pack was downloaded, installed
+All 174 tests pass (166 on the computer, 8 on an emulator), and the full Kenya pack was downloaded, installed
 and used in airplane mode on an emulator. No real drive has been made yet.
 
 ## Open decisions
@@ -116,12 +116,13 @@ Done when every limit shows its source and conflicts are preserved.
 Done when test trips match correctly and low confidence shows "unknown".
 
 ### Phase 5: Alerts and voice
-- [ ] Camera alerts for the driver's direction only
-- [ ] Warning distance that adapts to speed and road
-- [ ] Priority queue, cooldowns and no repeated alerts
-- [ ] English speech, with Swahili where the phone supports it
-- [ ] Voice settings and preview, and a working voice button
-- [ ] Lower other audio while speaking, then restore it
+- [x] Camera alerts for the driver's direction only
+- [x] Warning distance that adapts to speed and road
+- [x] Priority queue, cooldowns and no repeated alerts
+- [x] English speech, with Swahili where the phone supports it
+- [x] Voice settings and preview, and a working voice button
+- [x] Lower other audio while speaking, then restore it
+- [ ] Check the voice in a car, and the Swahili wording with a fluent speaker
 
 Done when a replayed trip gives each alert once, in order, and none for the opposite carriageway.
 

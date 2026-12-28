@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -32,7 +33,6 @@ import com.navora.core.domain.SpeedLimit
 import com.navora.core.domain.UpcomingAlert
 import com.navora.core.domain.VerificationStatus
 import com.navora.core.domain.roundForDisplay
-import java.util.Locale
 
 /** Smallest touch target in driving mode, above Android's usual 48 dp. */
 private val DrivingTarget = 56.dp
@@ -41,7 +41,7 @@ private val DrivingTarget = 56.dp
 private fun distanceText(metres: Int): String {
     val rounded = roundForDisplay(metres)
     return if (rounded >= 1000) {
-        stringResource(R.string.distance_km, String.format(Locale.getDefault(), "%.1f", rounded / 1000f))
+        stringResource(R.string.distance_km, String.format(LocalConfiguration.current.locales[0], "%.1f", rounded / 1000f))
     } else {
         stringResource(R.string.distance_m, rounded)
     }

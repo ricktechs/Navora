@@ -8,6 +8,7 @@ import com.navora.core.domain.RoadSource
 import com.navora.core.domain.RouteSource
 import com.navora.core.domain.SimulatedTrip
 import com.navora.core.domain.TripScore
+import com.navora.core.platform.AlertVoice
 import kotlin.math.max
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -86,6 +87,7 @@ class TripSimulator(
     private val scope: CoroutineScope,
     private val roads: RoadSource,
     private val routes: RouteSource,
+    private val voice: AlertVoice,
     private val worker: CoroutineDispatcher = Dispatchers.Default,
 ) {
     private val current = MutableStateFlow<TripPhase?>(null)
@@ -140,6 +142,7 @@ class TripSimulator(
     private suspend fun drive(trip: SimulatedTrip, plan: TripPlan) {
         var now = plan
         var driving: TripPhase.Driving? = null
+        voice.start()
         while (!trip.arrived) {
             val seconds = max(1, now.playback * TripPhase.MIN_STEP_MILLIS / 1_000)
             val begun = System.nanoTime()
@@ -159,6 +162,8 @@ class TripSimulator(
             val latest = current.value as? TripPhase.Driving ?: return
             driving = latest
             now = latest.plan
+            // Played faster, the car would be past a place before the words were out.
+            if (now.playback == 1) voice.onSecond(trip.seconds * 1_000L, trip.motion, trip.road)
             delay(seconds * 1_000L / now.playback - (System.nanoTime() - begun) / 1_000_000)
         }
         finish(arrived = true)
@@ -170,12 +175,14 @@ class TripSimulator(
         finish(arrived = false)
     }
 
-    private fun finish(arrived: Boolean) = current.update {
-        if (it is TripPhase.Driving) TripPhase.Finished(it.plan, arrived, it.metres, it.seconds, it.score) else it
+    private fun finish(arrived: Boolean) {
+        voice.end()
+        current.update { if (it is TripPhase.Driving) TripPhase.Finished(it.plan, arrived, it.metres, it.seconds, it.score) else it }
     }
 
     fun close() {
         job?.cancel()
+        if (current.value is TripPhase.Driving) voice.end()
         (current.value as? TripPhase.Finished)?.let { lastPlan = it.plan }
         current.value = null
     }

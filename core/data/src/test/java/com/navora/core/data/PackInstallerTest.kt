@@ -3,6 +3,7 @@ package com.navora.core.data
 import android.app.Application
 import android.content.Context
 import androidx.room.Room
+import com.navora.core.domain.AlertKind
 import com.navora.core.domain.GeoPoint
 import com.navora.core.domain.LocationFix
 import com.navora.core.domain.RoadFollower
@@ -142,7 +143,10 @@ class PackInstallerTest {
 
         install()
         val views = views()
-        assertEquals(RoadView("Test Road", SpeedLimit(80, VerificationStatus.IMPORTED_OSM), null), views[6])
+        assertEquals(RoadView("Test Road", SpeedLimit(80, VerificationStatus.IMPORTED_OSM), views[6].upcoming), views[6])
+        // The camera stands beside a two-way road, so it may watch the other direction.
+        assertEquals(listOf(AlertKind.FIXED_CAMERA to false), views[4].upcoming.map { it.kind to it.confirmed })
+        assertTrue(views[6].upcoming.isEmpty())
         assertEquals(RoadView.Unknown, views.last())
 
         // The same source picks up a newer pack.

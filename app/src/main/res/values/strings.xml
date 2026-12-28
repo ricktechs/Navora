@@ -22,7 +22,7 @@
     <string name="start_ready">Your speed stays live with the screen off, until you tap End drive here or in the notification.</string>
     <string name="start_permission">Precise location is used to measure your speed and show where you are. It is read only during a drive you start, including with the screen off, and it stays on this phone.</string>
     <string name="start_blocked">Precise location is not allowed. In the phone settings, open Permissions, then Location, and allow precise location while using the app.</string>
-    <string name="start_no_limits">Limits are known on few roads and may be out of date. Cameras are not available yet. Always follow the road signs.</string>
+    <string name="start_no_limits">Limits and cameras are known on few roads and may be out of date. Always follow the road signs.</string>
     <string name="pack_title">Kenya map and road data</string>
     <string name="pack_none">Not on this phone yet. Once downloaded, the map works without internet.</string>
     <string name="pack_unavailable">Not on this phone, and not available to download yet.</string>
@@ -47,6 +47,19 @@
     <string name="allow_location">Allow location</string>
     <string name="open_settings">Open settings</string>
     <string name="try_simulation">See screen examples</string>
+    <string name="voice_title">Voice alerts</string>
+    <string name="voice_about">Other audio is lowered while an alert is spoken. The screen shows every alert, also with the voice off.</string>
+    <string name="voice_on">Speak alerts</string>
+    <string name="voice_cameras">Speed cameras</string>
+    <string name="voice_limit_changes">Changes of the speed limit</string>
+    <string name="voice_over_limit">Driving over the limit</string>
+    <string name="voice_english">English</string>
+    <string name="voice_swahili">Kiswahili</string>
+    <string name="voice_none">This phone has no voice that works offline, so alerts are only shown. You can add one in the phone’s speech settings.</string>
+    <string name="voice_no_swahili">This phone has no offline Swahili voice, so alerts are spoken in English. You can add one in the phone’s speech settings.</string>
+    <string name="voice_no_english">This phone has no offline English voice. You can add one in the phone’s speech settings.</string>
+    <string name="voice_phone_settings">Open speech settings</string>
+    <string name="voice_preview">Hear an example</string>
     <string name="trip_title">Simulate a trip</string>
     <string name="trip_explanation">A made-up car drives between two towns. The roads and limits are the ones stored on this phone, and the app has to find them from made-up GPS, as on a real drive.</string>
     <string name="trip_from">From</string>
@@ -66,7 +79,7 @@
     <string name="trip_gps_poor">Poor</string>
     <string name="trip_playback">Playback</string>
     <string name="trip_times">%1$d×</string>
-    <string name="trip_playback_about">1× takes as long as the real trip. The speed shown stays the speed of the car.</string>
+    <string name="trip_playback_about">1× takes as long as the real trip. The speed shown stays the speed of the car. Alerts are spoken only at 1×.</string>
     <string name="trip_start">Start the trip</string>
     <string name="trip_finding">Finding the way…</string>
     <string name="trip_no_roads">This needs the Kenya map. Get it from the start screen first.</string>

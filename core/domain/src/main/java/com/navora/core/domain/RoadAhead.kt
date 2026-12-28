@@ -51,5 +51,17 @@ fun nextLimitChange(shown: SpeedLimit?, ahead: List<Stretch>, metres: Double): U
     val change = ahead.firstOrNull { it.limit?.kmh != shown?.kmh } ?: return null
     val limit = change.limit ?: return null
     if (change.startsInMetres > metres || !limit.verification.supportsJudgement) return null
-    return UpcomingAlert(AlertKind.LIMIT_CHANGE, change.startsInMetres.toInt(), limit.kmh, confirmed = true)
+    val key = "limit ${change.course.pieceId} ${limit.kmh}"
+    return UpcomingAlert(AlertKind.LIMIT_CHANGE, change.startsInMetres.toInt(), limit.kmh, confirmed = true, key)
 }
+
+/** Cameras on the road ahead, nearest first. One after a junction where the driver may turn off is not included yet. */
+fun RoadMap.camerasAhead(match: RoadMatch, ahead: List<Stretch>, metres: Double): List<UpcomingAlert> = ahead.flatMapIndexed { i, stretch ->
+    camerasOn(stretch.course).mapNotNull { spot ->
+        val distance = if (i == 0) spot.along - match.along else stretch.startsInMetres + spot.along
+        if (distance <= 0 || distance > metres) return@mapNotNull null
+        val limit = spot.camera.limitKmh ?: stretch.limit?.takeIf { it.verification.supportsJudgement }?.kmh
+        val confirmed = spot.certain && spot.camera.verification.supportsJudgement
+        UpcomingAlert(AlertKind.FIXED_CAMERA, distance.toInt(), limit, confirmed, spot.camera.key)
+    }
+}.distinctBy { it.key }

@@ -4,14 +4,17 @@ import com.navora.app.drive.percent
 import com.navora.core.domain.Course
 import com.navora.core.domain.GeoPoint
 import com.navora.core.domain.LimitRecord
+import com.navora.core.domain.Motion
 import com.navora.core.domain.RoadInfo
 import com.navora.core.domain.RoadMap
 import com.navora.core.domain.RoadPiece
+import com.navora.core.domain.RoadView
 import com.navora.core.domain.RouteSource
 import com.navora.core.domain.TravelDirection
 import com.navora.core.domain.TripRoute
 import com.navora.core.domain.VehicleType
 import com.navora.core.domain.VerificationStatus
+import com.navora.core.platform.AlertVoice
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -48,7 +51,16 @@ class TripSimulatorTest {
     private val route = TripRoute(map, listOf(Course(1, TravelDirection.FORWARD)))
 
     private fun TestScope.simulator(routes: RouteSource = RouteSource { _, _ -> route }) =
-        TripSimulator(backgroundScope, { _, _ -> map }, routes, StandardTestDispatcher(testScheduler)).apply { plan(places) }
+        TripSimulator(backgroundScope, { _, _ -> map }, routes, voice, StandardTestDispatcher(testScheduler)).apply { plan(places) }
+
+    /** Notes when it is asked to speak, in seconds of the trip. */
+    private val voice = object : AlertVoice {
+        val asked = ArrayList<Long>()
+        var running = false
+        override fun start() { running = true }
+        override fun onSecond(nowMillis: Long, motion: Motion, road: RoadView) { asked += nowMillis / 1_000 }
+        override fun end() { running = false }
+    }
 
     private val TripSimulator.driving get() = phase.value as TripPhase.Driving
 
@@ -97,6 +109,21 @@ class TripSimulatorTest {
         assertTrue("$driven", driven in 180..240)
         assertEquals(60.0, trips.driving.snapshot.speedKmh!!.toDouble(), 3.0)
         trips.close()
+    }
+
+    @Test
+    fun `the voice follows the trip only at real speed, and stops with it`() = runTest {
+        val trips = simulator()
+        trips.start()
+        wait(10)
+        assertTrue("${voice.asked}", voice.running && voice.asked.size in 9..12 && voice.asked.zipWithNext().all { (a, b) -> b == a + 1 })
+        trips.change { it.copy(playback = 5) }
+        wait(1)
+        val before = voice.asked.size
+        wait(5)
+        assertEquals(before, voice.asked.size)
+        trips.end()
+        assertTrue(!voice.running)
     }
 
     @Test

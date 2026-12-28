@@ -1,6 +1,8 @@
 package com.navora.app.drive
 
 import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -33,6 +35,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -76,10 +79,29 @@ fun DriveRoute(viewModel: DriveViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var choosing by remember { mutableStateOf(false) }
+    var choosingVoice by rememberSaveable { mutableStateOf(false) }
+    val openVoice = {
+        choosing = false
+        choosingVoice = true
+    }
     val driving = state.drive != null
     val trip = state.trip.takeIf { !driving }
 
     NavoraTheme(night = state.options.night) {
+        if (choosingVoice) {
+            val languages by viewModel.languages.collectAsStateWithLifecycle()
+            // Again after coming back from the phone's settings, where a voice may have been added, and when a drive ends,
+            // which frees the voice.
+            LifecycleResumeEffect(state.drive == null && state.trip !is TripPhase.Driving) {
+                viewModel.openVoiceSettings()
+                onPauseOrDispose { viewModel.closeVoiceSettings() }
+            }
+            VoiceSheet(
+                state.voice, languages, viewModel::changeVoice, viewModel::previewVoice,
+                onPhoneSettings = { context.openSpeechSettings() },
+                onClose = { choosingVoice = false },
+            )
+        }
         when (trip) {
             is TripPhase.Planning -> {
                 val installed by viewModel.installedPack.collectAsStateWithLifecycle()
@@ -101,6 +123,7 @@ fun DriveRoute(viewModel: DriveViewModel) {
             StartRoute(
                 onReady = { DriveService.start(context, state.options.record) },
                 onSimulate = viewModel::planTrip,
+                onVoice = openVoice,
                 onExamples = { viewModel.update { it.copy(simulating = true) } },
             ) {
                 val installed by viewModel.installedPack.collectAsStateWithLifecycle()
@@ -127,6 +150,7 @@ fun DriveRoute(viewModel: DriveViewModel) {
         DriveScreen(
             state = state,
             onChange = viewModel::update,
+            onVoice = { on -> viewModel.changeVoice { it.copy(on = on) } },
             notice = {
                 val drive = state.drive
                 if (drive != null) {
@@ -141,9 +165,9 @@ fun DriveRoute(viewModel: DriveViewModel) {
         )
         if (choosing) {
             if (trip is TripPhase.Driving) {
-                TripSheet(trip, state.options, viewModel::update, viewModel::changeTrip, viewModel::endTrip) { choosing = false }
+                TripSheet(trip, state.options, viewModel::update, viewModel::changeTrip, openVoice, viewModel::endTrip) { choosing = false }
             } else {
-                OptionsSheet(state.options, simulated = !driving, viewModel::update) { choosing = false }
+                OptionsSheet(state.options, simulated = !driving, viewModel::update, openVoice) { choosing = false }
             }
         }
     }
@@ -151,7 +175,7 @@ fun DriveRoute(viewModel: DriveViewModel) {
 
 /** Asks for location when needed, then starts the drive. */
 @Composable
-private fun StartRoute(onReady: () -> Unit, onSimulate: () -> Unit, onExamples: () -> Unit, footer: @Composable () -> Unit) {
+private fun StartRoute(onReady: () -> Unit, onSimulate: () -> Unit, onVoice: () -> Unit, onExamples: () -> Unit, footer: @Composable () -> Unit) {
     val context = LocalContext.current
     val activity = LocalActivity.current
     var granted by remember { mutableStateOf(DriveService.canTrack(context)) }
@@ -185,6 +209,7 @@ private fun StartRoute(onReady: () -> Unit, onSimulate: () -> Unit, onExamples: 
             }
         },
         onSimulate = onSimulate,
+        onVoice = onVoice,
         onExamples = onExamples,
         footer = footer,
     )
@@ -209,6 +234,18 @@ private fun RecordSwitch(on: Boolean, onChange: (Boolean) -> Unit, modifier: Mod
             color = LocalNavoraColors.current.textMuted,
         )
         Switch(on, onCheckedChange = null)
+    }
+}
+
+/** Android has no public name for this screen, so a phone may lack it. */
+private fun Context.openSpeechSettings() {
+    listOf("com.android.settings.TTS_SETTINGS", Settings.ACTION_SETTINGS).any { action ->
+        try {
+            startActivity(Intent(action))
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        }
     }
 }
 
@@ -334,9 +371,10 @@ private fun OptionsSheet(
     options: DriveOptions,
     simulated: Boolean,
     onChange: ((DriveOptions) -> DriveOptions) -> Unit,
+    onVoice: () -> Unit,
     onClose: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onClose) {
+    ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
         ) {
@@ -358,7 +396,12 @@ private fun OptionsSheet(
                 { night -> onChange { it.copy(night = night) } },
                 Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp),
             )
-            if (!simulated) return@Column
+            if (!simulated) {
+                TextButton(onVoice, Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                    Text(stringResource(R.string.voice_title), style = MaterialTheme.typography.titleMedium)
+                }
+                return@Column
+            }
             Scenario.entries.forEach { scenario ->
                 val selected = scenario == options.scenario
                 Row(

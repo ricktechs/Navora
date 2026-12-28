@@ -9,7 +9,12 @@ import kotlin.random.Random
 class TestTown {
     private val pieces = mutableListOf<RoadPiece>()
     private val junctions = HashMap<Pair<Double, Double>, Long>()
-    val map by lazy { RoadMap(pieces) }
+    private val cameras = mutableListOf<SpeedCamera>()
+    val map by lazy { RoadMap(pieces, cameras) }
+
+    fun camera(at: Pair<Number, Number>, direction: Int? = null, kmh: Int? = null) {
+        cameras += SpeedCamera(cameras.size + 1L, point(at.first, at.second), direction, kmh, VerificationStatus.IMPORTED_OSM)
+    }
 
     /** Roads meet where they share an end. [level] keeps apart ends that lie above one another. */
     fun road(

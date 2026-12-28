@@ -7,8 +7,10 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
+import com.navora.core.domain.GeoPoint
 import com.navora.core.domain.LimitRecord
 import com.navora.core.domain.RoadGrid
+import com.navora.core.domain.SpeedCamera
 import com.navora.core.domain.TravelDirection
 import com.navora.core.domain.VehicleType
 import com.navora.core.domain.VerificationStatus
@@ -89,7 +91,9 @@ data class CameraEntity(
     val sourceRef: String,
     val sourceUpdatedMillis: Long?,
     val verification: VerificationStatus,
-)
+) {
+    fun toDomain() = SpeedCamera(id, GeoPoint(latitude, longitude), directionDegrees, limitKmh, verification)
+}
 
 enum class ZoneKind {
     /** School grounds. This is not evidence of a signed or legal school speed zone. */

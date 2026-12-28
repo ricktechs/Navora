@@ -11,6 +11,7 @@ import kotlin.system.exitProcess
 
 private const val USAGE = """Usage: datapack OSM_FILE.osm.pbf MAP_FILE.pmtiles OUTPUT_FOLDER
        datapack check-matching ROADS_DB [TRIPS [SEED]]
+       datapack check-alerts ROADS_DB [TRIPS [SEED]]
        datapack check-trip ROADS_DB PLACES_CSV FROM TO [KMH...]"""
 
 /** Raise this when the pack's contents change without newer source data. */
@@ -23,6 +24,10 @@ private const val REVISION = 1
 fun main(args: Array<String>) {
     if (args.size in 2..4 && args[0] == "check-matching") {
         print(checkMatching(File(args[1]), args.getOrNull(2)?.toInt() ?: 200, args.getOrNull(3)?.toInt() ?: 1))
+        return
+    }
+    if (args.size in 2..4 && args[0] == "check-alerts") {
+        print(checkAlerts(File(args[1]), args.getOrNull(2)?.toInt() ?: 200, args.getOrNull(3)?.toInt() ?: 1))
         return
     }
     if (args.size >= 5 && args[0] == "check-trip") {

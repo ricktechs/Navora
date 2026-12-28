@@ -58,6 +58,7 @@ private const val MAX_DRIVING_TEXT_SCALE = 1.3f
 fun DriveScreen(
     state: DriveUiState,
     onChange: ((DriveOptions) -> DriveOptions) -> Unit,
+    onVoice: (Boolean) -> Unit,
     notice: @Composable () -> Unit,
     map: @Composable (Modifier) -> Unit,
 ) {
@@ -69,10 +70,10 @@ fun DriveScreen(
             BoxWithConstraints(Modifier.weight(1f)) {
                 val wide = maxWidth > maxHeight
                 when (state.options.mode) {
-                    DriveMode.MAP -> if (wide) MapWide(state, onChange, map) else MapTall(state, onChange, map)
+                    DriveMode.MAP -> if (wide) MapWide(state, onChange, onVoice, map) else MapTall(state, onChange, onVoice, map)
                     DriveMode.DASHBOARD ->
-                        if (wide) DashboardWide(state, onChange, map, showMap = maxWidth >= 720.dp)
-                        else DashboardTall(state, onChange, map, showMap = maxHeight >= 640.dp)
+                        if (wide) DashboardWide(state, onChange, onVoice, map, showMap = maxWidth >= 720.dp)
+                        else DashboardTall(state, onChange, onVoice, map, showMap = maxHeight >= 640.dp)
                 }
             }
         }
@@ -80,12 +81,12 @@ fun DriveScreen(
 }
 
 @Composable
-private fun MapTall(state: DriveUiState, onChange: ((DriveOptions) -> DriveOptions) -> Unit, map: @Composable (Modifier) -> Unit) {
+private fun MapTall(state: DriveUiState, onChange: ((DriveOptions) -> DriveOptions) -> Unit, onVoice: (Boolean) -> Unit, map: @Composable (Modifier) -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             map(Modifier.fillMaxSize())
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Controls(state.options, onChange)
+                Controls(state, onChange, onVoice)
                 Events(state)
             }
         }
@@ -103,7 +104,7 @@ private fun MapTall(state: DriveUiState, onChange: ((DriveOptions) -> DriveOptio
 }
 
 @Composable
-private fun MapWide(state: DriveUiState, onChange: ((DriveOptions) -> DriveOptions) -> Unit, map: @Composable (Modifier) -> Unit) {
+private fun MapWide(state: DriveUiState, onChange: ((DriveOptions) -> DriveOptions) -> Unit, onVoice: (Boolean) -> Unit, map: @Composable (Modifier) -> Unit) {
     Row(Modifier.fillMaxSize()) {
         Column(
             Modifier
@@ -125,7 +126,7 @@ private fun MapWide(state: DriveUiState, onChange: ((DriveOptions) -> DriveOptio
                     .padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Controls(state.options, onChange)
+                Controls(state, onChange, onVoice)
                 Events(state)
             }
         }
@@ -136,6 +137,7 @@ private fun MapWide(state: DriveUiState, onChange: ((DriveOptions) -> DriveOptio
 private fun DashboardTall(
     state: DriveUiState,
     onChange: ((DriveOptions) -> DriveOptions) -> Unit,
+    onVoice: (Boolean) -> Unit,
     map: @Composable (Modifier) -> Unit,
     showMap: Boolean,
 ) {
@@ -147,7 +149,7 @@ private fun DashboardTall(
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Controls(state.options, onChange)
+            Controls(state, onChange, onVoice)
             // Space is always kept for an event, so the gauge does not jump when one appears.
             Box(Modifier.fillMaxWidth().heightIn(min = 72.dp), contentAlignment = Alignment.Center) { EventsOrRoad(state) }
             SpeedGauge(
@@ -174,6 +176,7 @@ private fun DashboardTall(
 private fun DashboardWide(
     state: DriveUiState,
     onChange: ((DriveOptions) -> DriveOptions) -> Unit,
+    onVoice: (Boolean) -> Unit,
     map: @Composable (Modifier) -> Unit,
     showMap: Boolean,
 ) {
@@ -197,7 +200,7 @@ private fun DashboardWide(
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Controls(state.options, onChange)
+            Controls(state, onChange, onVoice)
             LimitAndStatus(state, signSize = 80.dp)
             EventsOrRoad(state)
         }
@@ -212,18 +215,18 @@ private fun Status(state: DriveUiState, modifier: Modifier = Modifier) =
     SpeedStatusLine(state.snapshot.speedKmh, state.snapshot.limit, state.status(), modifier)
 
 @Composable
-private fun Controls(options: DriveOptions, onChange: ((DriveOptions) -> DriveOptions) -> Unit) {
+private fun Controls(state: DriveUiState, onChange: ((DriveOptions) -> DriveOptions) -> Unit, onVoice: (Boolean) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         SegmentedSwitch(
             listOf(
                 DriveMode.MAP to stringResource(R.string.mode_map),
                 DriveMode.DASHBOARD to stringResource(R.string.mode_dashboard),
             ),
-            options.mode,
+            state.options.mode,
             { mode -> onChange { it.copy(mode = mode) } },
             Modifier.weight(1f),
         )
-        VoiceToggle(options.voiceOn, { on -> onChange { it.copy(voiceOn = on) } })
+        VoiceToggle(state.voice.on, onVoice)
     }
 }
 

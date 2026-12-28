@@ -14,7 +14,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class DriveSnapshotTest {
-    private val road = RoadView("Thika Road", SpeedLimit(80, VerificationStatus.IMPORTED_OSM), UpcomingAlert(AlertKind.LIMIT_CHANGE, 300, 50, true))
+    private val road = RoadView("Thika Road", SpeedLimit(80, VerificationStatus.IMPORTED_OSM), listOf(UpcomingAlert(AlertKind.LIMIT_CHANGE, 300, 50, true)))
 
     private fun shown(gps: GpsQuality) =
         Drive(Motion(20.0, GeoPosition(-1.27, 36.83, 0.0), gps), recording = false, road = road).toSnapshot()

@@ -57,6 +57,7 @@ class DriveScreenshotTest(private val case: Case) {
                     DriveScreen(
                         DriveUiState(snapshot, DriveOptions(case.mode, case.night, scenario = case.scenario)),
                         onChange = {},
+                        onVoice = {},
                         notice = { SimulationStrip(stringResource(case.scenario.label)) {} },
                         map = { modifier ->
                             Box(modifier.background(LocalNavoraColors.current.surfaceHigh), Alignment.Center) { Text("map") }
