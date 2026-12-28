@@ -21,9 +21,7 @@ Phases 0 to 5 make a usable advisory app. Stop for review after each phase, espe
 
 ## Picking up again
 
-- Latest work is on the `phase-3-data-pack` branch, which includes Phases 0 to 2. `main` still holds only the
-  original template. All branches are on [GitHub](https://github.com/ricktechs/Navora), which is public. Nothing has
-  been merged.
+- `main` holds Phases 0 to 3, and is public on [GitHub](https://github.com/ricktechs/Navora).
 - On a new phone, tap **Get the Kenya map** first. Without it, debug builds only have a map of central Nairobi.
 - Run the app and tap **Start drive**, or **Try a simulated drive** and then the **SIMULATED** strip to see
   each state.
