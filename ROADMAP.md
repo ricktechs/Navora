@@ -9,7 +9,7 @@ Last updated: 28 December 2026
 | 0. Foundation and risk checks | Done |
 | 1. Design system and driving screen | Built, look awaiting approval |
 | 2. GPS and driving session | Built, real drive and battery test remaining |
-| 3. Kenya data pack | Built from OpenStreetMap, needs a host |
+| 3. Kenya data pack | Done, from OpenStreetMap |
 | 4. Road matching and speed limits | Not started |
 | 5. Alerts and voice | Not started |
 | 6. Explore, details, history, data status | Not started |
@@ -22,9 +22,9 @@ Phases 0 to 5 make a usable advisory app. Stop for review after each phase, espe
 ## Picking up again
 
 - Latest work is on the `phase-3-data-pack` branch, which includes Phases 0 to 2. `main` still holds only the
-  original template. Only `phase-1-dashboard` has been pushed to GitHub, and nothing has been merged.
-- On a real phone, get the Kenya map first: connect it, run `tools/serve-pack.sh`, and tap **Get the Kenya map**.
-  Without it, debug builds only have a map of central Nairobi.
+  original template. All branches are on [GitHub](https://github.com/ricktechs/Navora), which is public. Nothing has
+  been merged.
+- On a new phone, tap **Get the Kenya map** first. Without it, debug builds only have a map of central Nairobi.
 - Run the app and tap **Start drive**, or **Try a simulated drive** and then the **SIMULATED** strip to see
   each state.
 - Details: [Phase 0](docs/phase-0-foundation.md), [Phase 1](docs/phase-1-dashboard.md),
@@ -39,13 +39,13 @@ and used in airplane mode on an emulator. No real drive has been made yet.
 1. **Look:** are the colours, typeface, gauge and layout approved?
 2. **Red threshold:** red starts 1 km/h over the limit and amber 5 km/h below it. Suggested: keep red strict.
 3. **Real drive:** who will do the drive and battery test in [Phase 2](docs/phase-2-gps.md)?
-4. **Pack host:** where will the 176 MB pack be hosted? Release builds offer no download until this is set.
-5. **Missing limits:** 98% of road length has no limit, and trunk roads 81%. Should we survey signs, ask
+4. **Missing limits:** 98% of road length has no limit, and trunk roads 81%. Should we survey signs, ask
    KeNHA and NTSA, or both?
 
 ## Settled
 
 - App ID: `com.navora.app`.
+- The pack is hosted as a GitHub release of the public repository.
 
 Suggested in the plan and in use unless changed:
 
@@ -102,7 +102,7 @@ Done when speed stays live with the screen off and the display admits when GPS i
 - [x] Rules for conflicting sources, keeping every original record
 - [x] Coverage report showing missing and conflicting limits
 - [x] Offline Kenya map file and how it reaches the phone
-- [ ] Choose a host for the pack and set it in release builds
+- [x] Choose a host for the pack and set it in release builds
 
 Done when every limit shows its source and conflicts are preserved.
 

@@ -1,5 +1,6 @@
 #!/bin/sh
-# Offers the Kenya data pack to debug builds on every phone connected through adb, by USB or wireless debugging.
+# Offers a data pack on this computer to phones connected through adb, to try it before publishing it.
+# The app must be built with -Pnavora.packUrl=http://127.0.0.1:8080/ (see docs/phase-3-data-pack.md).
 # Usage: tools/serve-pack.sh [PACK_FOLDER]
 # Then tap "Get the Kenya map" in the app. Stop with Ctrl-C once the phone says it has the latest version.
 set -eu
