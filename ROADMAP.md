@@ -2,7 +2,7 @@
 
 Last updated: 28 December 2026
 
-**Now:** Phase 5 works on made-up trips and is ready for review. **Next:** a real drive, to check Phases 2, 4 and 5.
+**Now:** Phase 5 works on made-up trips. **Next:** a real drive, to check Phases 2, 4 and 5.
 
 | Phase | Status |
 |---|---|
@@ -11,7 +11,7 @@ Last updated: 28 December 2026
 | 2. GPS and driving session | Built, real drive and battery test remaining |
 | 3. Kenya data pack | Done, from OpenStreetMap |
 | 4. Road matching and speed limits | Built, real drive remaining |
-| 5. Alerts and voice | Built, review and real drive remaining |
+| 5. Alerts and voice | Built, real drive and Swahili check remaining |
 | 6. Explore, details, history, data status | Not started |
 | 7. Sync and community reports | Not started |
 | 8. Car experience | Not started |
@@ -21,7 +21,7 @@ Phases 0 to 5 make a usable advisory app. Stop for review after each phase, espe
 
 ## Picking up again
 
-- Phase 5 is on the branch `phase-5-alerts`. `main` holds Phases 0 to 4, and is public on [GitHub](https://github.com/ricktechs/Navora).
+- `main` holds Phases 0 to 5, and is public on [GitHub](https://github.com/ricktechs/Navora).
 - On a new phone, tap **Get the Kenya map** first. Without it, debug builds only have a map of central Nairobi.
 - Run the app and tap **Start drive**, or **Simulate a trip** to drive between two towns on made-up GPS. **See screen
   examples** and then the **SIMULATED** strip shows each state.
