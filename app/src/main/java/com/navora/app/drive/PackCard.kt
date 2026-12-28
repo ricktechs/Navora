@@ -40,6 +40,8 @@ fun PackCard(
     onCheck: () -> Unit,
     onDownload: (PackManifest) -> Unit,
     onCancel: () -> Unit,
+    /** True for test builds that fetch the pack from a computer, where a failure is rarely the phone's connection. */
+    fromComputer: Boolean = false,
 ) {
     val colors = LocalNavoraColors.current
     val context = LocalContext.current
@@ -71,7 +73,7 @@ fun PackCard(
             PackWork.Installing -> stringResource(R.string.pack_installing)
             is PackWork.Failed -> stringResource(
                 when (work.problem) {
-                    PackProblem.NO_CONNECTION -> R.string.pack_no_connection
+                    PackProblem.NO_CONNECTION -> if (fromComputer) R.string.pack_no_computer else R.string.pack_no_connection
                     PackProblem.NOT_ENOUGH_SPACE -> R.string.pack_no_space
                     PackProblem.DAMAGED -> R.string.pack_damaged
                     PackProblem.UNSUPPORTED -> R.string.pack_unsupported

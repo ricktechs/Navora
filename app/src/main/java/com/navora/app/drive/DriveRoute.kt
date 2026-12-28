@@ -88,6 +88,7 @@ fun DriveRoute(viewModel: DriveViewModel) {
                 PackCard(
                     installed?.pack, work, BuildConfig.PACK_URL.isNotEmpty(),
                     viewModel::checkForPack, viewModel::downloadPack, viewModel::cancelPack,
+                    fromComputer = BuildConfig.PACK_URL.startsWith("http://127.0.0.1"),
                 )
                 if (BuildConfig.DEBUG) {
                     RecordSwitch(state.options.record, { record -> viewModel.update { it.copy(record = record) } })
@@ -198,13 +199,10 @@ private fun DriveMap(state: DriveUiState, install: MapInstall, modifier: Modifie
     Box(modifier.background(colors.background)) {
         when (val ready = install) {
             MapInstall.Loading -> Unit
-            MapInstall.Missing -> Text(
-                stringResource(R.string.map_not_installed),
-                Modifier.align(Alignment.Center),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.textMuted,
-            )
-            is MapInstall.Ready -> if (position != null) {
+            MapInstall.Missing -> MapMessage(R.string.map_not_installed, Modifier.align(Alignment.Center))
+            is MapInstall.Ready -> if (position != null && ready.area?.contains(position) == false) {
+                MapMessage(R.string.map_not_here, Modifier.align(Alignment.Center))
+            } else if (position != null) {
                 OfflineMap(
                     ready.file,
                     if (state.options.night) MapPalette.Night else MapPalette.Day,
@@ -238,6 +236,18 @@ private fun DriveMap(state: DriveUiState, install: MapInstall, modifier: Modifie
             }
         }
     }
+}
+
+/** Says why there is no map, so a blank one is never mistaken for a fault or an empty place. */
+@Composable
+private fun MapMessage(text: Int, modifier: Modifier = Modifier) {
+    Text(
+        stringResource(text),
+        modifier.padding(horizontal = 32.dp),
+        style = MaterialTheme.typography.bodyMedium,
+        color = LocalNavoraColors.current.textMuted,
+        textAlign = TextAlign.Center,
+    )
 }
 
 /** Always visible while data is simulated, so mock limits can never pass for real ones. */

@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">Navora</string>
     <string name="map_not_installed">No offline map installed</string>
+    <string name="map_not_here">The map on this phone does not cover this place. When you are parked, get the Kenya map from the start screen.</string>
     <string name="osm_attribution">© OpenStreetMap contributors</string>
     <string name="your_position">Your position</string>
     <string name="mode_map">Map</string>
@@ -33,6 +34,7 @@
     <string name="pack_downloading">%1$s of %2$s. Keep the app open.</string>
     <string name="pack_installing">Checking and installing…</string>
     <string name="pack_no_connection">The connection failed. A download continues where it stopped.</string>
+    <string name="pack_no_computer">This test build gets the map from your computer. Connect the phone to it, run tools/serve-pack.sh there, then try again.</string>
     <string name="pack_no_space">Not enough free space on this phone.</string>
     <string name="pack_damaged">The download was damaged and was not installed. Try again.</string>
     <string name="pack_unsupported">This data needs a different version of the app.</string>

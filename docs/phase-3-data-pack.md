@@ -54,12 +54,19 @@ once is enough to keep the two in step. Raise the schema version in both when th
 The start screen has a **Kenya map and road data** card. It shows the size before downloading, continues an
 interrupted download, and replaces the old pack only once the new one matches its checksums and opens.
 
-Debug builds look for the pack on your computer:
+Debug builds look for the pack on your computer. Connect the phone by USB or wireless debugging, then run this
+and tap **Get the Kenya map**:
 
 ```
-cd OUTPUT_FOLDER && python3 -m http.server 8080 --bind 127.0.0.1
-adb reverse tcp:8080 tcp:8080
+tools/serve-pack.sh OUTPUT_FOLDER
 ```
+
+Without a folder it uses `tools/datapack/build/pack`, which a Gradle clean deletes. This is needed once per
+phone: the pack stays when the app is updated, and goes when the app is uninstalled. This simple server cannot
+resume, so an interrupted file starts again.
+
+Until the pack is installed, debug builds use a small bundled map of central Nairobi. The simulated drive stays
+inside it, but a real drive may not. Outside the installed map the screen says that the place is not covered.
 
 Release builds offer no download until there is a host. Any HTTPS file host will do; one that supports range
 requests lets downloads resume. Set its folder, ending in a slash, when building:

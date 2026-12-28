@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.navora.app.BuildConfig
 import com.navora.app.map.MapInstall
 import com.navora.app.map.installBundledMap
+import com.navora.app.map.openMap
 import com.navora.app.sim.Scenario
 import com.navora.app.sim.SimulatedDrive
 import com.navora.core.data.PackInstaller
@@ -72,7 +73,7 @@ class DriveViewModel @Inject constructor(
 
     /** The installed Kenya map, or the small one bundled with debug builds. */
     val map: StateFlow<MapInstall> = packs.installed.map { it?.map }.distinctUntilChanged()
-        .map { file -> if (file != null) MapInstall.Ready(file) else installBundledMap(context) }
+        .map { file -> if (file != null) openMap(file) else installBundledMap(context) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MapInstall.Loading)
 
     fun checkForPack() = packs.check(BuildConfig.PACK_URL)

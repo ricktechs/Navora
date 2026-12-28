@@ -1,6 +1,6 @@
 # Navora roadmap
 
-Last updated: 25 December 2026
+Last updated: 28 December 2026
 
 **Now:** Phase 3 is built with OpenStreetMap data. **Next:** the open decisions below, a real drive, then Phase 4.
 
@@ -22,14 +22,16 @@ Phases 0 to 5 make a usable advisory app. Stop for review after each phase, espe
 ## Picking up again
 
 - Latest work is on the `phase-3-data-pack` branch, which includes Phases 0 to 2. `main` still holds only the
-  original template. Nothing has been merged or pushed, and no remote is set up.
+  original template. Only `phase-1-dashboard` has been pushed to GitHub, and nothing has been merged.
+- On a real phone, get the Kenya map first: connect it, run `tools/serve-pack.sh`, and tap **Get the Kenya map**.
+  Without it, debug builds only have a map of central Nairobi.
 - Run the app and tap **Start drive**, or **Try a simulated drive** and then the **SIMULATED** strip to see
   each state.
 - Details: [Phase 0](docs/phase-0-foundation.md), [Phase 1](docs/phase-1-dashboard.md),
   [Phase 2](docs/phase-2-gps.md), [Phase 3](docs/phase-3-data-pack.md),
   [coverage](docs/coverage-kenya.md), [sources and licences](docs/source-and-licence-register.md).
 
-All 102 tests pass (97 on the computer, 5 on an emulator), and the full Kenya pack was downloaded, installed
+All 106 tests pass (101 on the computer, 5 on an emulator), and the full Kenya pack was downloaded, installed
 and used in airplane mode on an emulator. No real drive has been made yet.
 
 ## Open decisions

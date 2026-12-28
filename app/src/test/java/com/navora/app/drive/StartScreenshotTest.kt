@@ -63,6 +63,13 @@ class StartScreenshotTest {
     fun packFailed() = capture("pack_failed") { Start(installed, PackWork.Failed(PackProblem.NO_CONNECTION)) }
 
     @Test
+    fun packFailedFromComputer() = capture("pack_failed_from_computer") {
+        StartScreen(LocationAccess.GRANTED, {}, {}) {
+            PackCard(null, PackWork.Failed(PackProblem.NO_CONNECTION), canDownload = true, {}, {}, {}, fromComputer = true)
+        }
+    }
+
+    @Test
     fun packInstalled() = capture("pack_installed") { Start(installed, PackWork.UpToDate) }
 
     private val installed = DataPack("kenya", "2026-12-24.1", 1_798_147_274_000, 0, isMock = false)
